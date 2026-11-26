@@ -95,7 +95,7 @@ export default async function Home() {
                   <li key={p.key}>
                     <Link href={`/places#${placeAnchor(p.key)}`} className="flex min-h-11 items-center justify-between gap-3 hover:text-maize">
                       <span className="truncate font-bold">{p.name}</span>
-                      <span className="mono shrink-0 text-dim">{p.kind === "eat" ? "Eat" : "Party"} · {p.posts.length}</span>
+                      <span className="mono shrink-0 text-dim">{p.kind === "eat" ? "Eat" : "Party"} · {p.count}</span>
                     </Link>
                   </li>
                 ))}
