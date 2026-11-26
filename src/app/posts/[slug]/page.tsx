@@ -156,9 +156,9 @@ export default async function PostPage({ params }: Props) {
       </div>
 
       {(venues.length > 0 || songs.length > 0) && (
-        <div className="mt-14 grid max-w-4xl gap-8 sm:grid-cols-2">
+        <div className="mt-14 grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-8 sm:grid-cols-2">
           {venues.length > 0 && (
-            <section aria-labelledby="where">
+            <section aria-labelledby="where" className="min-w-0">
               <h2 id="where" className="display text-2xl">Where we went</h2>
               <ul className="mt-4 space-y-2">
                 {venues.map((v, i) => (
@@ -178,7 +178,7 @@ export default async function PostPage({ params }: Props) {
             </section>
           )}
           {songs.length > 0 && (
-            <section aria-labelledby="songs">
+            <section aria-labelledby="songs" className="min-w-0">
               <h2 id="songs" className="display text-2xl">Songs of the night</h2>
               <ol className="mt-4 space-y-2">
                 {songs.map((t, i) => {

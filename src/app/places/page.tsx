@@ -23,7 +23,7 @@ function PlaceCard({ p }: { p: PlaceSummary }) {
           </a>
         )}
       </div>
-      <p className="mono mt-1 text-dim">In {p.posts.length} night {p.posts.length === 1 ? "report" : "reports"}</p>
+      <p className="mono mt-1 text-dim">In {p.count} night {p.count === 1 ? "report" : "reports"}</p>
       <ul className="mt-3 space-y-1">
         {p.posts.slice(0, 6).map((n) => (
           <li key={n.slug}>

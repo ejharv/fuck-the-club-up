@@ -75,30 +75,36 @@ export type PlaceSummary = {
   name: string;
   url: string | null;
   kind: VenueKind;
+  /** Every night report the place is in, private ones included. */
+  count: number;
+  /** Public reports only: a private write-up's title and link never show here. */
   posts: Array<{ slug: string; title: string; night_of: string | null; published_at: string }>;
 };
 
-/** Every place in a night report, grouped across posts, most-visited first. */
+/** Every place in a night report (private ones too, without their posts), grouped, most-visited first. */
 export async function listPlaces(): Promise<PlaceSummary[]> {
   const { DB } = await cf();
   const { results } = await DB.prepare(
-    `SELECT v.place_key, v.name, v.url, v.kind, p.slug, p.title, p.night_of, p.published_at
+    `SELECT v.place_key, v.name, v.url, v.kind, p.slug, p.title, p.night_of, p.published_at, p.private
        FROM post_venues v JOIN posts p ON p.id = v.post_id
-      WHERE p.private = 0
       ORDER BY COALESCE(p.night_of, substr(p.published_at, 1, 10)) DESC, p.published_at DESC`,
-  ).all<{ place_key: string; name: string; url: string | null; kind: VenueKind; slug: string; title: string; night_of: string | null; published_at: string }>();
+  ).all<{ place_key: string; name: string; url: string | null; kind: VenueKind; slug: string; title: string; night_of: string | null; published_at: string; private: number }>();
   const map = new Map<string, PlaceSummary>();
+  const seen = new Set<string>();
   for (const r of results) {
     let p = map.get(r.place_key);
     if (!p) {
       // Newest row wins for name/url/kind.
-      p = { key: r.place_key, name: r.name, url: r.url, kind: r.kind, posts: [] };
+      p = { key: r.place_key, name: r.name, url: r.url, kind: r.kind, count: 0, posts: [] };
       map.set(r.place_key, p);
     }
     if (!p.url && r.url) p.url = r.url;
-    if (!p.posts.some((x) => x.slug === r.slug)) p.posts.push({ slug: r.slug, title: r.title, night_of: r.night_of, published_at: r.published_at });
+    if (seen.has(`${r.place_key} ${r.slug}`)) continue;
+    seen.add(`${r.place_key} ${r.slug}`);
+    p.count++;
+    if (!r.private) p.posts.push({ slug: r.slug, title: r.title, night_of: r.night_of, published_at: r.published_at });
   }
-  return [...map.values()].sort((a, b) => b.posts.length - a.posts.length || a.name.localeCompare(b.name));
+  return [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
 export type NightPlaylist = { slug: string; title: string; night_of: string | null; published_at: string; tracks: TrackRow[] };

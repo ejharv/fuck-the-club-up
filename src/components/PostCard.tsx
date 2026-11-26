@@ -25,6 +25,7 @@ export function PostCard({ post, mediaBase }: { post: PostRow; mediaBase: string
             <span className="text-dim normal-case tracking-normal">Posted {formatDate(post.published_at)}</span>
           )}
           {post.placeholder ? <PlaceholderBadge /> : null}
+          {post.private ? <span className="mono rounded-sm border border-pink px-2 py-0.5 text-pink">Private</span> : null}
         </p>
         <h3 className="display text-[1.6rem] sm:text-[1.7rem]">
           <Link href={`/posts/${post.slug}`} className="after:absolute after:inset-0">
