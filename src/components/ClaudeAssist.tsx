@@ -82,9 +82,9 @@ export function ClaudeAssist({
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-11 w-full items-center justify-between gap-3 text-left">
         <span>
           <span className="display text-xl text-pink">Writing help</span>
-          <span className="block text-sm text-dim">As much or as little help as you want. Nothing changes until you pick &quot;Use this&quot;.</span>
+          <span className="mt-0.5 block text-sm leading-snug text-dim">As much or as little help as you want. Nothing changes until you pick &quot;Use this&quot;.</span>
         </span>
-        <span aria-hidden className="mono text-pink">{open ? "Close" : "Open"}</span>
+        <span aria-hidden className="mono shrink-0 text-pink">{open ? "Close" : "Open"}</span>
       </button>
 
       {open && (
@@ -112,7 +112,9 @@ export function ClaudeAssist({
               onKeyDown={(e) => e.key === "Enter" && request.trim() && (e.preventDefault(), ask("custom"))}
               maxLength={600}
               placeholder='Or ask for something: "make the Pizza House part funnier"'
-              className="field sm:flex-1"
+              autoComplete="off"
+              enterKeyHint="send"
+              className="field min-w-0 sm:flex-1"
             />
             <button type="button" disabled={Boolean(busy) || !request.trim()} onClick={() => ask("custom")} className="min-h-11 rounded-full bg-pink px-5 font-bold text-night disabled:opacity-50">
               {busy === "custom" ? "Working…" : "Ask"}
@@ -137,7 +139,7 @@ export function ClaudeAssist({
                       <p className="mono text-pink">Titles</p>
                       <ul className="mt-2 space-y-2">
                         {s.titleOptions.map((t, i) => (
-                          <li key={i}><button type="button" onClick={() => onApply({ title: t })} className="min-h-11 w-full rounded border border-line px-3 text-left hover:border-pink"><span className="font-bold">{t}</span> <span className="mono text-dim">Use</span></button></li>
+                          <li key={i}><button type="button" onClick={() => onApply({ title: t })} className="min-h-11 w-full rounded border border-line px-3 py-2 text-left leading-snug hover:border-pink"><span className="font-bold">{t}</span> <span className="mono text-dim">Use</span></button></li>
                         ))}
                       </ul>
                     </div>
@@ -147,7 +149,7 @@ export function ClaudeAssist({
                       <p className="mono text-pink">One-liners</p>
                       <ul className="mt-2 space-y-2">
                         {s.dekOptions.map((t, i) => (
-                          <li key={i}><button type="button" onClick={() => onApply({ dek: t })} className="min-h-11 w-full rounded border border-line px-3 text-left hover:border-pink">{t} <span className="mono text-dim">Use</span></button></li>
+                          <li key={i}><button type="button" onClick={() => onApply({ dek: t })} className="min-h-11 w-full rounded border border-line px-3 py-2 text-left leading-snug hover:border-pink">{t} <span className="mono text-dim">Use</span></button></li>
                         ))}
                       </ul>
                     </div>
@@ -158,14 +160,14 @@ export function ClaudeAssist({
                   {changedFields.length > 0 && (
                     <dl className="mb-4 grid gap-2 text-sm sm:grid-cols-2">
                       {changedFields.map(([k, label]) => (
-                        <div key={k}><dt className="mono text-pink">{label}</dt><dd>{s[k]}</dd></div>
+                        <div key={k}><dt className="mono text-pink">{label}</dt><dd className="[overflow-wrap:anywhere]">{s[k]}</dd></div>
                       ))}
                     </dl>
                   )}
                   {s.body && (
                     <div>
                       <p className="mono text-pink">Suggested story</p>
-                      <div className="mt-2 max-h-[50vh] overflow-y-auto whitespace-pre-wrap rounded bg-night p-3 text-[0.95rem] leading-relaxed">{s.body}</div>
+                      <div className="mt-2 max-h-[50vh] overflow-y-auto overscroll-contain whitespace-pre-wrap rounded [overflow-wrap:anywhere] bg-night p-3 text-[0.95rem] leading-relaxed">{s.body}</div>
                     </div>
                   )}
                   {s.songs?.length ? <p className="mt-3 text-sm text-dim">Plus {s.songs.length} {s.songs.length === 1 ? "song" : "songs"} for the playlist.</p> : null}

@@ -26,7 +26,7 @@ export function InviteForm() {
       <form action={action} className="mt-5 grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="inv-role" className="mb-2 block font-bold">Access</label>
-          <select id="inv-role" name="role" value={role} onChange={(e) => setRole(e.target.value as "crew" | "admin")} className="field">
+          <select id="inv-role" name="role" value={role} onChange={(e) => setRole(e.target.value as "crew" | "admin")} className="field min-h-13">
             <option value="crew">Crew: posts and hosts nights</option>
             <option value="admin">Admin: runs the whole site</option>
           </select>
@@ -41,12 +41,12 @@ export function InviteForm() {
         )}
         <div>
           <label htmlFor="inv-label" className="mb-2 block font-bold">Who it&apos;s for (just for you)</label>
-          <input id="inv-label" name="label" maxLength={60} autoComplete="off" className="field" placeholder="Lefty" />
+          <input id="inv-label" name="label" maxLength={60} autoComplete="off" enterKeyHint="done" className="field" placeholder="Lefty" />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor="inv-hours" className="mb-2 block font-bold">Expires</label>
-            <select id="inv-hours" name="hours" className="field" defaultValue={role === "admin" ? "24" : "72"} key={role}>
+            <select id="inv-hours" name="hours" className="field min-h-13" defaultValue={role === "admin" ? "24" : "72"} key={role}>
               <option value="1">1 hour</option>
               <option value="24">1 day</option>
               {role === "crew" && <option value="48">2 days</option>}

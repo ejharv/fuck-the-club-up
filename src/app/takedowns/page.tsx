@@ -30,12 +30,12 @@ export default async function TakedownsPage() {
           {results.map((t) => (
             <li key={t.id} className="rounded-md border border-line bg-night-2 p-4 sm:p-5">
               <p className="mono text-dim">{formatDate(t.created_at)}</p>
-              <p className="mt-1">
+              <p className="mt-1 break-words">
                 On <Link href={`/posts/${t.slug}`} className="font-bold text-maize underline underline-offset-4">{t.title}</Link>
               </p>
               {t.r2_key && t.kind === "photo" && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={mediaUrl(t.r2_key, env.MEDIA_PUBLIC_URL)} alt="" className="mt-3 h-40 max-w-full rounded object-cover" />
+                <img src={mediaUrl(t.r2_key, env.MEDIA_PUBLIC_URL)} alt="" loading="lazy" className="mt-3 h-40 max-w-full rounded object-cover" />
               )}
               {t.reason && <p className="mt-3 whitespace-pre-line break-words">{t.reason}</p>}
               {t.contact && <p className="mt-2 break-all text-dim">Contact: {t.contact}</p>}
