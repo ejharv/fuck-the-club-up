@@ -41,6 +41,7 @@ export function PhoneUploader({ token, expiresAt }: { token: string; expiresAt: 
   }
 
   const done = rows.filter((r) => r.done).length;
+  const failed = rows.filter((r) => r.error).length;
   const until = new Date(expiresAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Detroit" });
   return (
     <div className="mt-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
@@ -52,7 +53,11 @@ export function PhoneUploader({ token, expiresAt }: { token: string; expiresAt: 
       {rows.length > 0 && (
         <>
           <p role="status" aria-live="polite" className="mt-6 font-bold text-maize">
-            {done === rows.length ? `Sent ${done} to the editor.` : `Sending ${done} of ${rows.length}…`}
+            {done + failed < rows.length
+              ? `Sending ${done} of ${rows.length}…`
+              : failed
+                ? `Sent ${done} to the editor. ${failed} didn't make it.`
+                : `Sent ${done} to the editor.`}
           </p>
           <ul className="mt-3 space-y-2">
             {rows.map((r) => (

@@ -616,6 +616,7 @@ function Uploader({ token }: { token: string }) {
   const [nickname, setNickname] = useState("");
   const [items, setItems] = useState<UploadItem[]>([]);
   const [inView, setInView] = useState(true);
+  const [atFooter, setAtFooter] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const pick = useRef<HTMLLabelElement>(null);
   const patch = (id: string, p: Partial<UploadItem>) => setItems((l) => l.map((i) => (i.id === id ? { ...i, ...p } : i)));
@@ -626,7 +627,14 @@ function Uploader({ token }: { token: string }) {
     if (!el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin: "0px 0px -80px 0px" });
     io.observe(el);
-    return () => io.disconnect();
+    // Get out of the way at the very bottom so the bar never covers the footer's links.
+    const foot = document.querySelector("footer");
+    const fo = foot ? new IntersectionObserver(([e]) => setAtFooter(e.isIntersecting)) : null;
+    if (foot) fo?.observe(foot);
+    return () => {
+      io.disconnect();
+      fo?.disconnect();
+    };
   }, []);
 
   async function one(file: File, id: string) {
@@ -741,7 +749,7 @@ function Uploader({ token }: { token: string }) {
       )}
 
       {/* Sticky bottom bar: one-thumb access to uploading (and its progress) from anywhere on the page. */}
-      {!inView && (
+      {!inView && !atFooter && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t sm:hidden border-line bg-night/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
           <div className="mx-auto flex max-w-3xl items-center gap-3">
             {active > 0 ? (
@@ -1163,8 +1171,6 @@ export function DropClient(props: {
       {verified && canAct && <GuestSongs token={token} songs={props.songs} />}
       {verified && canAct && phase !== "invite" && <GuestPlaces token={token} places={props.places} />}
       {phase !== "invite" && !asking && <Album token={token} items={props.album} canCaption={verified && canAct} />}
-      {/* Room so the sticky upload bar never covers the last thing on the page. */}
-      {verified && phase === "live" && <div aria-hidden className="h-24 sm:hidden" />}
     </>
   );
 }

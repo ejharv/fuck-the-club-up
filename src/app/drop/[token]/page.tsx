@@ -286,8 +286,6 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
 
       {client}
 
-      {hostPrompt && <HostWaitlistPrompt token={token} nickname={myRsvp?.nickname ?? mine?.nickname ?? null} emailHint={myEmail?.email_hint ?? null} line={hostPrompt} />}
-
       {phase === "invite" && !asking && (
         <section className="mt-10 space-y-6">
           <div>
@@ -324,6 +322,11 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
           </a>
         </section>
       )}
+
+      {/* After the invite details, so the promo never splits the guest list from the plan. */}
+      {hostPrompt && <HostWaitlistPrompt token={token} nickname={myRsvp?.nickname ?? mine?.nickname ?? null} emailHint={myEmail?.email_hint ?? null} line={hostPrompt} />}
+      {/* Room so the sticky upload bar never covers the last thing on the page. */}
+      {verified && allowed && phase === "live" && <div aria-hidden className="h-24 sm:hidden" />}
     </article>
   );
 }
