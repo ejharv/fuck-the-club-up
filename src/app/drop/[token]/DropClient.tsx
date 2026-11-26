@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveToPhotos } from "@/components/SaveToPhotos";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { soundcloudSearch, spotifySearch } from "@/lib/tracks";
@@ -1075,13 +1076,7 @@ function Album({ token, items, canCaption }: { token: string; items: AlbumItem[]
             )}
             <div className="flex items-center justify-between gap-1 pl-2 text-sm">
               <span className="min-w-0 truncate text-dim">{m.nickname ?? ""}</span>
-              <a
-                href={`${file(m.key)}?dl=1`}
-                aria-label={`Download ${m.kind}${m.nickname ? ` from ${m.nickname}` : ""}`}
-                className="mono inline-flex min-h-11 shrink-0 items-center px-2 text-maize underline underline-offset-4"
-              >
-                Save ↓
-              </a>
+              <SaveToPhotos src={file(m.key)} kind={m.kind} label={`Save ${m.kind}${m.nickname ? ` from ${m.nickname}` : ""}`} />
             </div>
             {m.mine && canCaption ? (
               <CaptionEdit token={token} item={m} />

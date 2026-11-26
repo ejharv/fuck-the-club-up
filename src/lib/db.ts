@@ -55,13 +55,27 @@ const LIST_COLUMNS = `id, slug, title, dek, section, night, night_of, damage, ri
 /** A backdated post sits where the night happened, not where it was posted. */
 const FEED_ORDER = "ORDER BY COALESCE(night_of, substr(published_at, 1, 10)) DESC, published_at DESC";
 
-/** Newest night first, optionally limited to one section. */
-export async function listPosts({ section, limit = 60 }: { section?: string; limit?: number } = {}): Promise<PostRow[]> {
+/** Who's looking, for listings that may include private write-ups they're allowed to read. */
+export type Viewer = { isMember: boolean; device: string | null };
+
+/** Same rule as canReadPrivatePost, as SQL over `posts p`. Binds: isMember (0/1), device. */
+const CAN_READ_PRIVATE = `(?1 = 1 OR EXISTS (SELECT 1 FROM nights n WHERE n.post_id = p.id AND (
+        EXISTS (SELECT 1 FROM night_rsvps r WHERE r.night_id = n.id AND r.device_id = ?2 AND r.approved = 1)
+     OR EXISTS (SELECT 1 FROM night_accounts a WHERE a.night_id = n.id AND a.device_id = ?2)
+     OR EXISTS (SELECT 1 FROM night_uploads u WHERE u.night_id = n.id AND u.device_id = ?2))))`;
+
+/**
+ * Newest night first, optionally limited to one section. Public posts only, unless a viewer
+ * is given: then private write-ups they can read (crew, people from that night) are included.
+ */
+export async function listPosts({ section, limit = 60, viewer }: { section?: string; limit?: number; viewer?: Viewer } = {}): Promise<PostRow[]> {
   const { DB } = await cf();
-  const stmt = section
-    ? DB.prepare(`SELECT ${LIST_COLUMNS} FROM posts WHERE section = ? AND private = 0 ${FEED_ORDER} LIMIT ?`).bind(section, limit)
-    : DB.prepare(`SELECT ${LIST_COLUMNS} FROM posts WHERE private = 0 ${FEED_ORDER} LIMIT ?`).bind(limit);
-  const { results } = await stmt.all<PostRow>();
+  const visible = viewer ? `(p.private = 0 OR ${CAN_READ_PRIVATE})` : "p.private = 0";
+  const where = section ? `${visible} AND p.section = ?3` : visible;
+  const cols = LIST_COLUMNS.split(",").map((c) => c.trim()).map((c) => (c.startsWith("''") ? c : `p.${c}`)).join(", ");
+  const { results } = await DB.prepare(`SELECT ${cols}, p.private FROM posts p WHERE ${where} ${FEED_ORDER.replace(/(night_of|published_at)/g, "p.$1")} LIMIT ?4`)
+    .bind(viewer?.isMember ? 1 : 0, viewer?.device ?? "", section ?? "", limit)
+    .all<PostRow>();
   return results;
 }
 
