@@ -43,27 +43,28 @@ export function PhoneUploader({ token, expiresAt }: { token: string; expiresAt: 
   const done = rows.filter((r) => r.done).length;
   const until = new Date(expiresAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Detroit" });
   return (
-    <div className="mt-8">
+    <div className="mt-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
       <label className="flex min-h-14 cursor-pointer items-center justify-center rounded-md bg-maize px-6 text-lg font-bold text-night hover:bg-ink focus-within:outline focus-within:outline-2 focus-within:outline-pink">
         {rows.length ? "Add more" : "Choose photos and videos"}
         <input ref={input} type="file" multiple accept={ACCEPT_ATTR} className="sr-only" onChange={(e) => add(e.target.files)} />
       </label>
-      <p className="mt-2 text-sm text-dim">Photos lose their location and camera data before upload. Videos keep theirs. This code works until {until}.</p>
+      <p className="mt-2 text-sm leading-snug text-dim">Photos lose their location and camera data before upload. Videos keep theirs. This code works until {until}.</p>
       {rows.length > 0 && (
         <>
-          <p role="status" className="mt-6 font-bold text-maize">
+          <p role="status" aria-live="polite" className="mt-6 font-bold text-maize">
             {done === rows.length ? `Sent ${done} to the editor.` : `Sending ${done} of ${rows.length}…`}
           </p>
           <ul className="mt-3 space-y-2">
             {rows.map((r) => (
               <li key={r.id} className="rounded bg-night-2 p-3 text-sm">
                 <div className="flex justify-between gap-3">
-                  <span className="truncate">{r.name}</span>
-                  <span className={r.error ? "text-pink" : "text-dim"}>{r.error ?? (r.done ? "Sent" : `${Math.round(r.progress * 100)}%`)}</span>
+                  <span className="min-w-0 truncate">{r.name}</span>
+                  <span className={`shrink-0 ${r.error ? "text-pink" : r.done ? "text-maize" : "text-dim"}`}>{r.error ? "Failed" : r.done ? "Sent ✓" : `${Math.round(r.progress * 100)}%`}</span>
                 </div>
+                {r.error && <p className="mt-1 break-words text-pink">{r.error}</p>}
                 {!r.done && !r.error && (
                   <div className="mt-2 h-1.5 overflow-hidden rounded bg-night">
-                    <div className="h-full bg-maize transition-[width]" style={{ width: `${r.progress * 100}%` }} />
+                    <div className="h-full bg-maize transition-[width] motion-reduce:transition-none" style={{ width: `${r.progress * 100}%` }} />
                   </div>
                 )}
               </li>
