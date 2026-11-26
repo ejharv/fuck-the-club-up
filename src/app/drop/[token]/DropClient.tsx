@@ -11,6 +11,7 @@ import { addNote, rsvp, saveAccount, setApproval, addGuestSongs, addGuestSongPic
 import { ACCEPT_ATTR, ALLOWED_TYPES } from "@/lib/media-rules";
 import type { Phase } from "@/lib/nights";
 import { putWithProgress, scrubPhoto } from "@/lib/scrub-photo";
+import { fitDisplay } from "./fit";
 
 declare global {
   interface Window {
@@ -96,23 +97,23 @@ function Turnstile({ token, siteKey, phase }: { token: string; siteKey: string; 
     <div className="mt-8 rounded-md border border-maize/60 bg-night-2 p-5">
       <p className="mono text-maize">Step 1 · one tap</p>
       <p className="mt-2 text-lg font-bold leading-snug">Quick check that you&apos;re a person, {unlocks}</p>
-      <p className="mt-1 text-sm text-dim">No sign-up, no name. Your phone just remembers you for this night.</p>
+      <p className="mt-1 text-sm leading-snug text-dim">No sign-up, no name. Your phone just remembers you for this night.</p>
       <div ref={box} className="mt-4 min-h-[65px] max-w-full overflow-hidden" />
       {error && <p role="alert" className="mt-2 text-pink">{error}</p>}
       {stuck && (
         <div role="alert" className="mt-3 rounded border border-pink/60 bg-pink/10 p-3">
           <p className="font-bold">The check isn&apos;t loading{env?.inApp ? ` inside ${env.inApp}` : ""}.</p>
-          <p className="mt-1 text-sm text-dim">
+          <p className="mt-1 text-sm leading-snug text-dim">
             {env?.inApp ? `Open the link in ${browserName(env)} and it'll work. ` : "Check your connection. "}
             Or tap ••• → &quot;Open in browser&quot;.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {env && (env.ios || env.android) && (
-              <a href={openOutHref(location.href.split("#")[0], env)} className="inline-flex min-h-11 items-center rounded-full bg-maize px-5 font-bold text-night">
+              <a href={openOutHref(location.href.split("#")[0], env)} className="inline-flex min-h-12 items-center rounded-full bg-maize px-5 font-bold text-night hover:bg-ink">
                 Open in {browserName(env)}
               </a>
             )}
-            <button type="button" onClick={retry} className="inline-flex min-h-11 items-center rounded-full border border-ink px-4 font-bold">Try again</button>
+            <button type="button" onClick={retry} className="inline-flex min-h-12 items-center rounded-full border border-ink px-5 font-bold hover:border-maize hover:text-maize">Try again</button>
           </div>
         </div>
       )}
@@ -252,22 +253,21 @@ function GuestPlaces({ token, places }: { token: string; places: { approved: Ven
       <h2 id="places-h" className="display text-3xl">Where we went</h2>
       <p className="mt-2 text-dim">Add the bars, parties and food spots. A host checks each one before it goes on the post and the Places tab.</p>
       {places.approved.length > 0 && (
-        <ul className="mt-3 space-y-1">
+        <ul className="mt-3">
           {places.approved.map((v, i) => (
-            <li key={i}>
+            <li key={i} className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-2">
               {v.url ? (
-                <a href={v.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="font-bold underline underline-offset-4 hover:text-maize">{v.name}</a>
+                <a href={v.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-flex min-h-11 min-w-0 items-center break-words font-bold underline underline-offset-4 hover:text-maize">{v.name}</a>
               ) : (
-                <strong>{v.name}</strong>
+                <strong className="min-w-0 break-words">{v.name}</strong>
               )}
-              {v.url && <span className="mono text-xs text-dim"> {linkDomain(v.url)}</span>}
-              <span className="mono text-xs text-dim"> · {v.kind === "eat" ? "Eat" : "Party"}</span>
+              <span className="mono text-xs text-dim">{v.url ? `${linkDomain(v.url)} · ` : ""}{v.kind === "eat" ? "Eat" : "Party"}</span>
             </li>
           ))}
         </ul>
       )}
       <form
-        className="mt-4 space-y-2 rounded-md border border-line p-3"
+        className="mt-4 space-y-2 rounded-md border border-line p-3 sm:p-4"
         onSubmit={(e) => {
           e.preventDefault();
           run(async () => {
@@ -281,11 +281,11 @@ function GuestPlaces({ token, places }: { token: string; places: { approved: Ven
         <input id="place-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="off" placeholder="Rick's" className="field" />
         <label htmlFor="place-url" className="block text-sm font-bold">Website (optional)</label>
         <input id="place-url" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={300} type="text" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="rickscafe.com" className="field" />
-        <div role="radiogroup" aria-label="Kind of place" className="flex gap-2 pt-1">
+        <div role="radiogroup" aria-label="Kind of place" className="flex flex-wrap gap-2 pt-1">
           {[["party", "Party"], ["eat", "Eat"]].map(([v, l]) => (
-            <button key={v} type="button" role="radio" aria-checked={kind === v} onClick={() => setKind(v)} className={`min-h-11 rounded-full border px-5 font-bold ${kind === v ? "border-maize bg-maize text-night" : "border-ink hover:border-maize"}`}>{l}</button>
+            <button key={v} type="button" role="radio" aria-checked={kind === v} onClick={() => setKind(v)} className={`min-h-12 rounded-full border px-5 font-bold ${kind === v ? "border-maize bg-maize text-night" : "border-ink hover:border-maize"}`}>{l}</button>
           ))}
-          <button disabled={pending || !name.trim()} className="ml-auto min-h-11 rounded-full bg-maize px-5 font-bold text-night hover:bg-ink disabled:opacity-60">{pending ? "Adding…" : "Add place"}</button>
+          <button disabled={pending || !name.trim()} className="ml-auto min-h-12 rounded-full bg-maize px-5 font-bold text-night hover:bg-ink disabled:opacity-60">{pending ? "Adding…" : "Add place"}</button>
         </div>
         {msg && <p role="status" className={`text-sm ${msg.ok ? "text-maize" : "text-pink"}`}>{msg.text}</p>}
       </form>
@@ -293,7 +293,7 @@ function GuestPlaces({ token, places }: { token: string; places: { approved: Ven
         <ul className="mt-3 divide-y divide-line rounded border border-line">
           {places.mine.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2">
-              <span className="min-w-0 truncate"><strong>{p.name}</strong> <span className="text-sm text-dim">waiting for a host{p.url ? ` · ${linkDomain(p.url)}` : ""}</span></span>
+              <span className="min-w-0 leading-snug"><strong className="block truncate">{p.name}</strong><span className="block truncate text-sm text-dim">Waiting for a host{p.url ? ` · ${linkDomain(p.url)}` : ""}</span></span>
               <button type="button" disabled={pending} onClick={() => run(() => removeGuestPlace(token, p.id), "Removed.")} className="-mr-2 inline-flex min-h-11 shrink-0 items-center px-2 text-sm text-dim underline hover:text-pink">Remove</button>
             </li>
           ))}
@@ -411,18 +411,20 @@ function GuestSongs({ token, songs }: { token: string; songs: GuestSong[] }) {
       {songs.length > 0 && (
         <ol className="mt-4 divide-y divide-line rounded border border-line">
           {songs.map((s) => (
-            <li key={s.id} className="flex items-center justify-between gap-3 px-3 py-2">
-              <span className="min-w-0 flex-1 truncate">
+            <li key={s.id} className="px-3 pt-2.5">
+              <p className="min-w-0 break-words leading-snug">
                 <strong>{s.title}</strong>
                 {s.artist && <span className="text-dim"> · {s.artist}</span>}
-              </span>
-              <a href={spotifySearch(s)} target="_blank" rel="noopener noreferrer" className="mono inline-flex min-h-11 shrink-0 items-center px-1 text-xs text-dim hover:text-maize">Spotify</a>
-              <a href={soundcloudSearch(s)} target="_blank" rel="noopener noreferrer" className="mono inline-flex min-h-11 shrink-0 items-center px-1 text-xs text-dim hover:text-maize">SoundCloud</a>
-              {s.mine && (
-                <button type="button" disabled={pending} onClick={() => run(() => removeGuestSong(token, s.id), "Removed.")} className="-mr-2 inline-flex min-h-11 shrink-0 items-center px-2 text-sm text-dim underline hover:text-pink">
-                  Remove
-                </button>
-              )}
+              </p>
+              <div className="-ml-2 flex flex-wrap items-center">
+                <a href={spotifySearch(s)} target="_blank" rel="noopener noreferrer" className="mono inline-flex min-h-11 items-center px-2 text-xs text-dim hover:text-maize">Spotify ↗</a>
+                <a href={soundcloudSearch(s)} target="_blank" rel="noopener noreferrer" className="mono inline-flex min-h-11 items-center px-2 text-xs text-dim hover:text-maize">SoundCloud ↗</a>
+                {s.mine && (
+                  <button type="button" disabled={pending} onClick={() => run(() => removeGuestSong(token, s.id), "Removed.")} className="-mr-2 ml-auto inline-flex min-h-11 items-center px-2 text-sm text-dim underline hover:text-pink">
+                    Remove
+                  </button>
+                )}
+              </div>
             </li>
           ))}
         </ol>
@@ -453,9 +455,9 @@ function ShareInvite({ token, name, rsvped }: { token: string; name: string; rsv
     }
   }
   return (
-    <section aria-label="Share the invite" className="mt-6 flex flex-col items-start gap-2 rounded-md border border-line p-4 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-dim">{rsvped ? "Bringing people? Send them the invite so they can RSVP themselves." : "Know someone who should come? Send them the invite."}</p>
-      <button type="button" onClick={share} className="inline-flex min-h-12 shrink-0 items-center rounded-full bg-pink px-6 font-bold text-night hover:bg-ink">
+    <section aria-label="Share the invite" className="mt-8 flex flex-col items-stretch gap-3 rounded-md border border-line p-4 sm:flex-row sm:items-center sm:justify-between">
+      <p className="leading-snug text-dim">{rsvped ? "Bringing people? Send them the invite so they can RSVP themselves." : "Know someone who should come? Send them the invite."}</p>
+      <button type="button" onClick={share} className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-pink px-6 font-bold text-night hover:bg-ink">
         {copied ? "Link copied" : "Share the invite"}
       </button>
     </section>
@@ -481,7 +483,7 @@ function SaveSpot({ token, me, emailHint }: { token: string; me: { path: string 
     }
   }
   return (
-    <section aria-labelledby="spot-h" className={`mt-6 rounded-md border-2 p-5 ${hint ? "border-line" : "border-dashed border-maize"}`}>
+    <section aria-labelledby="spot-h" className={`mt-8 rounded-md border-2 p-5 ${hint ? "border-line" : "border-dashed border-maize"}`}>
       <h2 id="spot-h" className="display text-2xl">{hint ? "You're set" : "Get your link by email"}</h2>
       {hint && !editing ? (
         <p className="mt-2 text-dim">
@@ -614,6 +616,7 @@ function Uploader({ token }: { token: string }) {
   const [nickname, setNickname] = useState("");
   const [items, setItems] = useState<UploadItem[]>([]);
   const [inView, setInView] = useState(true);
+  const [atFooter, setAtFooter] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const pick = useRef<HTMLLabelElement>(null);
   const patch = (id: string, p: Partial<UploadItem>) => setItems((l) => l.map((i) => (i.id === id ? { ...i, ...p } : i)));
@@ -624,7 +627,14 @@ function Uploader({ token }: { token: string }) {
     if (!el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin: "0px 0px -80px 0px" });
     io.observe(el);
-    return () => io.disconnect();
+    // Get out of the way at the very bottom so the bar never covers the footer's links.
+    const foot = document.querySelector("footer");
+    const fo = foot ? new IntersectionObserver(([e]) => setAtFooter(e.isIntersecting)) : null;
+    if (foot) fo?.observe(foot);
+    return () => {
+      io.disconnect();
+      fo?.disconnect();
+    };
   }, []);
 
   async function one(file: File, id: string) {
@@ -713,7 +723,7 @@ function Uploader({ token }: { token: string }) {
           {failed > 0 && <p className="mt-1 text-sm text-pink">{plural(failed, "file")} didn&apos;t make it. See below.</p>}
           {active > 0 && (
             <div className="mt-3 h-2 overflow-hidden rounded bg-night" aria-hidden>
-              <div className="h-full bg-maize transition-[width]" style={{ width: `${overall * 100}%` }} />
+              <div className="h-full bg-maize transition-[width] motion-reduce:transition-none" style={{ width: `${overall * 100}%` }} />
             </div>
           )}
           {!active && done > 0 && <p className="mt-1 text-sm text-dim">Keep them coming. The album updates as people upload.</p>}
@@ -729,7 +739,7 @@ function Uploader({ token }: { token: string }) {
                 {i.error && <p className="mt-1 text-pink">{i.error}</p>}
                 {!i.done && !i.error && (
                   <div className="mt-2 h-1.5 overflow-hidden rounded bg-night-2">
-                    <div className="h-full bg-maize transition-[width]" style={{ width: `${i.progress * 100}%` }} />
+                    <div className="h-full bg-maize transition-[width] motion-reduce:transition-none" style={{ width: `${i.progress * 100}%` }} />
                   </div>
                 )}
               </li>
@@ -739,14 +749,14 @@ function Uploader({ token }: { token: string }) {
       )}
 
       {/* Sticky bottom bar: one-thumb access to uploading (and its progress) from anywhere on the page. */}
-      {!inView && (
+      {!inView && !atFooter && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t sm:hidden border-line bg-night/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
           <div className="mx-auto flex max-w-3xl items-center gap-3">
             {active > 0 ? (
               <a href="#photos" className="flex min-h-12 flex-1 flex-col justify-center">
                 <span className="font-bold">{summary}</span>
                 <span className="mt-1 h-1.5 overflow-hidden rounded bg-night-2">
-                  <span className="block h-full bg-maize transition-[width]" style={{ width: `${overall * 100}%` }} />
+                  <span className="block h-full bg-maize transition-[width] motion-reduce:transition-none" style={{ width: `${overall * 100}%` }} />
                 </span>
               </a>
             ) : consent ? (
@@ -932,14 +942,14 @@ function Review({ token, draft, body, wrote }: { token: string; draft: Draft; bo
         </a>
       </p>
       <div className="mt-4 rounded-md border border-line bg-night-2 p-4 sm:p-8">
-        <h3 className="display text-[clamp(2rem,9vw,3.5rem)] break-words">{draft.title}</h3>
-        {draft.dek && <p className="mt-3 text-xl">{draft.dek}</p>}
+        <h3 className="display" style={fitDisplay(draft.title, { maxVw: 9, maxRem: 3.5, boxPx: 656, insetRem: 4.5 })}>{draft.title}</h3>
+        {draft.dek && <p className="mt-3 text-xl leading-snug">{draft.dek}</p>}
         {facts.length > 0 && (
           <dl className="mt-5 grid gap-3 rounded border-2 border-dashed border-maize p-4 sm:grid-cols-3">
             {facts.map(([k, v]) => (
               <div key={k}>
                 <dt className="mono text-maize">{k}</dt>
-                <dd className="mt-1">{v}</dd>
+                <dd className="mt-1 leading-snug break-words">{v}</dd>
               </div>
             ))}
           </dl>
@@ -1043,7 +1053,7 @@ function CaptionEdit({ token, item }: { token: string; item: AlbumItem }) {
         maxLength={200}
         enterKeyHint="done"
         placeholder="Add a caption"
-        className="w-full rounded border border-line bg-night px-2 py-2 text-sm focus:border-maize"
+        className="min-h-11 w-full rounded border border-line bg-night px-2 py-2 text-base leading-snug focus:border-maize focus:outline-none"
       />
       {state !== "idle" && (
         <p role="status" className={`mt-1 text-xs ${state === "saving" ? "text-dim" : state === "saved" ? "text-maize" : "text-pink"}`}>
@@ -1141,6 +1151,8 @@ export function DropClient(props: {
   if (showDraft && draftFirst) jump.push(["#draft", "Draft"]);
   if (showAccount) jump.push(["#story", "Your side"]);
   if (showDraft && !draftFirst) jump.push(["#draft", "Draft"]);
+  if (verified && canAct) jump.push(["#songs", "Songs"]);
+  if (verified && canAct && phase !== "invite") jump.push(["#places", "Places"]);
   if (showAlbum) jump.push(["#album", "Album"]);
   const review = showDraft ? <Review token={token} draft={props.draft!} body={props.draftBody} wrote={Boolean(props.account)} /> : null;
   return (
@@ -1148,18 +1160,17 @@ export function DropClient(props: {
       {canAct && !human && <Turnstile token={token} siteKey={props.siteKey} phase={phase} />}
       {human && asking && <AskToCome token={token} current={props.rsvp} />}
       {verified && phase === "invite" && <Rsvp token={token} current={props.rsvp} info={props.guestInfo} />}
-      {!props.privateInvite && (phase === "invite" || phase === "live") && <ShareInvite token={token} name={props.nightName} rsvped={Boolean(props.rsvp)} />}
-      {verified && canAct && props.me && <SaveSpot token={token} me={props.me} emailHint={props.emailHint} />}
-      {verified && canAct && <GuestSongs token={token} songs={props.songs} />}
-      {verified && canAct && phase !== "invite" && <GuestPlaces token={token} places={props.places} />}
+      {/* On the night and after, the main thing to do (photos, then the draft and your story) comes first. */}
       {verified && phase !== "invite" && <JumpNav links={jump} />}
       {verified && phase === "live" && <Uploader token={token} />}
       {showDraft && draftFirst && review}
       {showAccount && <Account token={token} account={props.account} defaultName={props.rsvp?.nickname ?? ""} count={props.accountCount} photos={props.storyPhotos} />}
       {showDraft && !draftFirst && review}
+      {!props.privateInvite && (phase === "invite" || phase === "live") && <ShareInvite token={token} name={props.nightName} rsvped={Boolean(props.rsvp)} />}
+      {verified && canAct && props.me && <SaveSpot token={token} me={props.me} emailHint={props.emailHint} />}
+      {verified && canAct && <GuestSongs token={token} songs={props.songs} />}
+      {verified && canAct && phase !== "invite" && <GuestPlaces token={token} places={props.places} />}
       {phase !== "invite" && !asking && <Album token={token} items={props.album} canCaption={verified && canAct} />}
-      {/* Room so the sticky upload bar never covers the last thing on the page. */}
-      {verified && phase === "live" && <div aria-hidden className="h-24 sm:hidden" />}
     </>
   );
 }
