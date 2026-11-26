@@ -28,7 +28,7 @@ function PlaceCard({ p }: { p: PlaceSummary }) {
         {p.posts.slice(0, 6).map((n) => (
           <li key={n.slug}>
             <Link href={`/posts/${n.slug}`} className="flex min-h-11 items-center justify-between gap-3 hover:text-maize">
-              <span className="truncate">{n.title}</span>
+              <span className="min-w-0 truncate">{n.title}</span>
               <span className="mono shrink-0 text-dim">{n.night_of ? formatDay(n.night_of) : formatDate(n.published_at)}</span>
             </Link>
           </li>
@@ -58,7 +58,7 @@ export default async function Places() {
         <section key={g.id} id={g.id} aria-labelledby={`${g.id}-h`} className="mt-12 scroll-mt-24">
           <h2 id={`${g.id}-h`} className="display text-3xl sm:text-4xl">{g.title}</h2>
           {g.list.length ? (
-            <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {g.list.map((p) => <PlaceCard key={p.key} p={p} />)}
             </ul>
           ) : (
