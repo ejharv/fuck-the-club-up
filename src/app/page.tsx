@@ -64,46 +64,48 @@ export default async function Home() {
         </div>
       </section>
 
-      <section aria-label="From the night reports" className="mx-auto mt-16 grid max-w-6xl gap-px overflow-hidden rounded-md border border-line bg-line px-0 sm:mt-20 md:grid-cols-2">
-        <div className="bg-night p-6">
-          <h2 className="display text-3xl">
-            <Link href="/playlists" className="text-maize hover:text-ink">Playlists</Link>
-          </h2>
-          {recentSongs.length ? (
-            <ol className="mt-4 space-y-1">
-              {recentSongs.map((t, i) => (
-                <li key={i}>
-                  <Link href={`/playlists#${t.slug}`} className="flex min-h-11 items-center gap-3 hover:text-maize">
-                    <span className="mono text-dim">{String(i + 1).padStart(2, "0")}</span>
-                    <span className="truncate"><strong>{t.title}</strong>{t.artist ? <span className="text-dim"> · {t.artist}</span> : null}</span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="mt-3 text-dim">Songs from the nights land here once a night report drops.</p>
-          )}
-        </div>
-        <div className="bg-night p-6">
-          <h2 className="display text-3xl">
-            <Link href="/places" className="text-maize hover:text-ink">Places</Link>
-          </h2>
-          {places.length ? (
-            <ul className="mt-4 space-y-1">
-              {places.slice(0, 6).map((p) => (
-                <li key={p.key}>
-                  <Link href={`/places#${placeAnchor(p.key)}`} className="flex min-h-11 items-center justify-between gap-3 hover:text-maize">
-                    <span className="truncate font-bold">{p.name}</span>
-                    <span className="mono shrink-0 text-dim">{p.kind === "eat" ? "Eat" : "Party"} · {p.posts.length}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-3 text-dim">Where to party and where to eat, built from the night reports.</p>
-          )}
-        </div>
-      </section>
+      <div className="mx-auto mt-16 max-w-6xl px-4 sm:mt-20 sm:px-6">
+        <section aria-label="From the night reports" className="grid gap-px overflow-hidden rounded-md border border-line bg-line md:grid-cols-2">
+          <div className="min-w-0 bg-night p-5 sm:p-6">
+            <h2 className="display text-3xl">
+              <Link href="/playlists" className="text-maize hover:text-ink">Playlists</Link>
+            </h2>
+            {recentSongs.length ? (
+              <ol className="mt-4 space-y-1">
+                {recentSongs.map((t, i) => (
+                  <li key={i}>
+                    <Link href={`/playlists#${t.slug}`} className="flex min-h-11 items-center gap-3 hover:text-maize">
+                      <span className="mono text-dim">{String(i + 1).padStart(2, "0")}</span>
+                      <span className="truncate"><strong>{t.title}</strong>{t.artist ? <span className="text-dim"> · {t.artist}</span> : null}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="mt-3 text-dim">Songs from the nights land here once a night report drops.</p>
+            )}
+          </div>
+          <div className="min-w-0 bg-night p-5 sm:p-6">
+            <h2 className="display text-3xl">
+              <Link href="/places" className="text-maize hover:text-ink">Places</Link>
+            </h2>
+            {places.length ? (
+              <ul className="mt-4 space-y-1">
+                {places.slice(0, 6).map((p) => (
+                  <li key={p.key}>
+                    <Link href={`/places#${placeAnchor(p.key)}`} className="flex min-h-11 items-center justify-between gap-3 hover:text-maize">
+                      <span className="truncate font-bold">{p.name}</span>
+                      <span className="mono shrink-0 text-dim">{p.kind === "eat" ? "Eat" : "Party"} · {p.posts.length}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-dim">Where to party and where to eat, built from the night reports.</p>
+            )}
+          </div>
+        </section>
+      </div>
     </>
   );
 }

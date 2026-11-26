@@ -16,7 +16,7 @@ function PlaceCard({ p }: { p: PlaceSummary }) {
   return (
     <li id={placeAnchor(p.key)} className="scroll-mt-24 rounded-md border border-line bg-night-2 p-5">
       <div className="flex items-start justify-between gap-3">
-        <h3 className="display text-2xl text-ink">{p.name}</h3>
+        <h3 className="display min-w-0 text-2xl text-ink">{p.name}</h3>
         {p.url && (
           <a href={p.url} target="_blank" rel="noopener noreferrer nofollow" className="mono tap -mr-2 -mt-2 shrink-0 text-maize">
             Website

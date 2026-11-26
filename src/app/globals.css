@@ -38,6 +38,8 @@ body {
   min-height: 100dvh;
   -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
+  /* A long URL or word in user text wraps instead of widening the page. */
+  overflow-wrap: break-word;
 }
 
 html {
@@ -82,6 +84,13 @@ html {
 @media (max-width: 639px) {
   .hdr-actions { letter-spacing: 0.06em; }
   .hdr-actions .tap { padding-inline: 0.4rem; }
+}
+
+/* Site nav: keep the four tabs on one row on small phones (360px) instead of
+   orphaning "About" on a second 44px row. Still wraps on anything narrower. */
+@media (max-width: 419px) {
+  .site-nav { letter-spacing: 0.07em; }
+  .site-nav .tap { padding-inline: 0.4rem; }
 }
 
 .outlined {
@@ -152,6 +161,12 @@ html {
 .prose-night li + li { margin-top: 0.35em; }
 .prose-night code { background: var(--night-2); padding: 0.1em 0.35em; border-radius: 3px; font-family: var(--font-mono); font-size: 0.85em; }
 .prose-night hr { border: 0; border-top: 1px dashed var(--line); }
+/* GFM tables and code blocks scroll inside themselves on phones, never the page. */
+.prose-night table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.prose-night th,
+.prose-night td { border: 1px solid var(--line); padding: 0.4em 0.7em; text-align: left; }
+.prose-night pre { max-width: 100%; overflow-x: auto; background: var(--night-2); padding: 0.8em 1em; border-radius: 4px; }
+.prose-night pre code { padding: 0; background: none; }
 
 /* Form fields */
 .field {

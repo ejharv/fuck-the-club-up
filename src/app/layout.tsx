@@ -91,7 +91,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               )}
             </div>
           </div>
-          <nav aria-label="Site" className="mono mt-1 pb-1 sm:mt-2">
+          <nav aria-label="Site" className="mono site-nav mt-1 pb-1 sm:mt-2">
             <ul className="-mx-2 flex flex-wrap text-dim">
               {TABS.map((t) => (
                 <li key={t.href}>
