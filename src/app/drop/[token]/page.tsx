@@ -13,6 +13,8 @@ import { StoryBody } from "@/components/StoryBody";
 import { PHOTO_RE, uploadShortId } from "@/lib/inline-media";
 import { InAppNotice } from "@/components/InAppNotice";
 import { postShareKey } from "@/lib/post-share";
+import { HostWaitlistPrompt } from "@/components/HostWaitlistPrompt";
+import { deviceOnWaitlist, waitlistCount as hostWaitlistCount, waitlistLine } from "@/lib/host-waitlist";
 
 export const dynamic = "force-dynamic";
 /** The group-chat preview: the party invite image plus the night's name. */
@@ -116,6 +118,9 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
   const myEmail = device
     ? await DB.prepare("SELECT email_hint FROM night_emails WHERE night_id = ? AND device_id = ?").bind(night.id, device).first<{ email_hint: string }>()
     : null;
+  // Once someone's in (RSVP'd or told their story), invite them onto the host waitlist.
+  const joined = Boolean(verified && allowed && ((myRsvp && myRsvp.answer !== "cant") || mine));
+  const hostPrompt = joined && !(await deviceOnWaitlist(DB, device)) ? waitlistLine(await hostWaitlistCount(DB)) : null;
   let me: { path: string; ics: string; google: string } | null = null;
   if (device && verified && allowed && (myRsvp || mine)) {
     const pass = await mePass(env.AUTH_SECRET, night.id, device);
@@ -273,6 +278,8 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
       )}
 
       {client}
+
+      {hostPrompt && <HostWaitlistPrompt token={token} nickname={myRsvp?.nickname ?? mine?.nickname ?? null} emailHint={myEmail?.email_hint ?? null} line={hostPrompt} />}
 
       {phase === "invite" && !asking && (
         <section className="mt-10 space-y-6">

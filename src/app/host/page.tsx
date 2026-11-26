@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cf } from "@/lib/env";
 import { WaitlistForm } from "./WaitlistForm";
+import { waitlistCount, waitlistLine } from "@/lib/host-waitlist";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -18,6 +19,7 @@ const STEPS: Array<[string, string]> = [
 
 export default async function HostPage() {
   const env = await cf();
+  const count = await waitlistCount(env.DB);
   return (
     <section className="mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-14">
       <p className="mono text-pink">Coming soon</p>
@@ -39,6 +41,7 @@ export default async function HostPage() {
       </ol>
 
       <h2 className="display mt-12 text-3xl sm:text-4xl">Get on the waitlist</h2>
+      <p className="mt-2 text-lg text-maize">{waitlistLine(count)}</p>
       <WaitlistForm siteKey={env.TURNSTILE_SITE_KEY} />
       <p className="mt-8 text-sm text-dim">
         Same house rules for every host: no names or faces without a yes, nobody drives, water between rounds. Want off the list? Ask any crew member and you&apos;re gone.

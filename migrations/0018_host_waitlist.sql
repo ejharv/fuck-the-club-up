@@ -7,5 +7,8 @@ CREATE TABLE IF NOT EXISTS host_waitlist (
   email_hash  TEXT NOT NULL UNIQUE,
   city        TEXT,
   plans       TEXT,
+  source      TEXT,                 -- 'host-page' or 'party' (signed up from a party link)
+  device_id   TEXT,                 -- the anonymous party-link device, so the prompt stops showing
   created_at  TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS host_waitlist_device ON host_waitlist (device_id);
