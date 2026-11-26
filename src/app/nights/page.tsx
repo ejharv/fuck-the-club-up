@@ -32,6 +32,25 @@ export default async function NightsPage() {
     .bind(isAdmin ? 1 : 0, email)
     .all<Night & { files: number; accounts: number; going: number }>();
 
+  // Dropped nights live on their posts now; they fold away at the bottom so the tab is what's on.
+  const active = results.filter((n) => n.status !== "dropped");
+  const dropped = results.filter((n) => n.status === "dropped");
+  const row = (n: (typeof results)[number]) => (
+    <li key={n.id} className="border-b border-line">
+      <Link href={`/nights/${n.id}`} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-4 hover:text-maize sm:grid-cols-[8rem_minmax(0,1fr)_auto_auto] sm:gap-x-6 sm:py-5">
+        <span className="mono col-start-1 text-maize">{formatDay(n.night_of)}</span>
+        <span className="display col-start-1 min-w-0 text-2xl sm:col-start-2 sm:row-start-1">{n.name}</span>
+        <span className="col-start-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-dim sm:col-start-3 sm:row-start-1">
+          <span className={`mono rounded border px-1.5 py-0.5 ${phaseOf(n) === "after" && n.status !== "reviewing" ? "border-maize text-maize" : phaseOf(n) === "live" ? "border-pink text-pink" : "border-line text-dim"}`}>
+            {n.status === "reviewing" ? "Drop scheduled" : phaseLabel[phaseOf(n)]}
+          </span>
+          <span>{n.going} going · {n.files} files · {n.accounts} {n.accounts === 1 ? "story" : "stories"}</span>
+        </span>
+        <span aria-hidden className="col-start-2 row-span-3 row-start-1 text-2xl text-dim group-hover:text-maize sm:col-start-4 sm:row-span-1">›</span>
+      </Link>
+    </li>
+  );
+
   return (
     <section className="mx-auto max-w-4xl px-4 pt-12 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -49,7 +68,7 @@ export default async function NightsPage() {
         Each night gets one link: an invite before, a photo drop and everyone&apos;s story during and after, then the post.
       </p>
       {/* Redraws any out-of-date link-preview card in the background, so opening this page is enough. */}
-      {results.map((n) => (
+      {active.map((n) => (
         <InviteCard
           key={`card-${n.id}`}
           nightId={n.id}
@@ -60,26 +79,20 @@ export default async function NightsPage() {
           storedSig={n.og_sig}
         />
       ))}
-      {results.length ? (
+      {active.length ? (
         <ul className="mt-8 border-t border-line">
-          {results.map((n) => (
-            <li key={n.id} className="border-b border-line">
-              <Link href={`/nights/${n.id}`} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-4 hover:text-maize sm:grid-cols-[8rem_minmax(0,1fr)_auto_auto] sm:gap-x-6 sm:py-5">
-                <span className="mono col-start-1 text-maize">{formatDay(n.night_of)}</span>
-                <span className="display col-start-1 min-w-0 text-2xl sm:col-start-2 sm:row-start-1">{n.name}</span>
-                <span className="col-start-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-dim sm:col-start-3 sm:row-start-1">
-                  <span className={`mono rounded border px-1.5 py-0.5 ${phaseOf(n) === "after" && n.status !== "reviewing" ? "border-maize text-maize" : phaseOf(n) === "live" ? "border-pink text-pink" : "border-line text-dim"}`}>
-                    {n.status === "reviewing" ? "Drop scheduled" : phaseLabel[phaseOf(n)]}
-                  </span>
-                  <span>{n.going} going · {n.files} files · {n.accounts} {n.accounts === 1 ? "story" : "stories"}</span>
-                </span>
-                <span aria-hidden className="col-start-2 row-span-3 row-start-1 text-2xl text-dim group-hover:text-maize sm:col-start-4 sm:row-span-1">›</span>
-              </Link>
-            </li>
-          ))}
+          {active.map(row)}
         </ul>
       ) : (
-        <p className="mt-10 text-dim">{canCreate ? "No nights yet. Start one and send the link to the group chat." : "No nights yet."}</p>
+        <p className="mt-10 text-dim">{canCreate ? "Nothing on right now. Start a night and send the link to the group chat." : "Nothing on right now."}</p>
+      )}
+      {dropped.length > 0 && (
+        <details className="group mt-10">
+          <summary className="mono tap -ml-2 cursor-pointer list-none text-dim hover:text-maize">
+            Dropped ({dropped.length}) <span aria-hidden className="ml-1 inline-block group-open:rotate-180">▾</span>
+          </summary>
+          <ul className="mt-2 border-t border-line opacity-80">{dropped.map(row)}</ul>
+        </details>
       )}
     </section>
   );

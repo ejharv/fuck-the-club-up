@@ -73,10 +73,11 @@ export async function listPosts({ section, limit = 60, viewer }: { section?: str
   // Private posts this browser opened through a share link.
   let shared: string[] = [];
   if (viewer?.shareKeys?.length) {
-    const { postShareKey } = await import("./post-share");
+    const { postAttendeeKey, postShareKey } = await import("./post-share");
     const { results: priv } = await DB.prepare("SELECT id FROM posts WHERE private = 1").all<{ id: string }>();
     const keys = new Set(viewer.shareKeys);
-    for (const { id } of priv) if (keys.has(await postShareKey(AUTH_SECRET, id))) shared.push(id);
+    for (const { id } of priv)
+      if (keys.has(await postShareKey(AUTH_SECRET, id)) || keys.has(await postAttendeeKey(AUTH_SECRET, id))) shared.push(id);
     shared = shared.filter((id) => /^[0-9a-f-]{36}$/.test(id));
   }
   const sharedSql = shared.length ? ` OR p.id IN (${shared.map((id) => `'${id}'`).join(",")})` : "";

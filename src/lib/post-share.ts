@@ -25,9 +25,24 @@ export async function rememberedShareKeys(): Promise<string[]> {
   return raw.split(".").filter((k) => SHARE_KEY_RE.test(k));
 }
 
-/** True if the URL key or any remembered key opens this post. */
+/** True if the URL key or any remembered key (share or attendee) opens this post. */
 export async function canOpenWithShareKey(secret: string, postId: string, urlKey: string | string[] | undefined): Promise<boolean> {
-  const want = await postShareKey(secret, postId);
+  const wants = [await postShareKey(secret, postId), await postAttendeeKey(secret, postId)];
   const keys = [...(typeof urlKey === "string" ? [urlKey] : []), ...(await rememberedShareKeys())];
-  return keys.some((k) => k.length === want.length && safeEqual(k, want));
+  return keys.some((k) => wants.some((w) => k.length === w.length && safeEqual(k, w)));
+}
+
+/**
+ * The attendee key: what the party link hands people from that night when it sends them to the
+ * post (?a=…). Remembered like a share key, but it also unlocks the night's album on the post.
+ * Never put in a share link.
+ */
+export async function postAttendeeKey(secret: string, postId: string): Promise<string> {
+  return (await hmacHex(secret, `post-attendee:${postId}`)).slice(0, 32);
+}
+
+/** True if this browser has been sent here by the night's party link. */
+export async function hasAttendeeKey(secret: string, postId: string): Promise<boolean> {
+  const want = await postAttendeeKey(secret, postId);
+  return (await rememberedShareKeys()).some((k) => safeEqual(k, want));
 }

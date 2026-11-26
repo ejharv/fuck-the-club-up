@@ -19,6 +19,8 @@ import { currentMember } from "@/lib/session";
 import { canOpenWithShareKey, postShareKey } from "@/lib/post-share";
 import { requestOrigin } from "@/lib/origin";
 import { ShareButton } from "@/components/ShareButton";
+import { SaveToPhotos } from "@/components/SaveToPhotos";
+import { albumForPost, isPostAttendee } from "@/lib/post-album";
 
 export const dynamic = "force-dynamic";
 
@@ -116,14 +118,16 @@ export default async function PostPage({ params, searchParams }: Props) {
   if (!found) notFound();
   const { post, media } = found;
   const [env, member, venues, songs] = await Promise.all([cf(), currentMember(), postVenues(found.post.id), postSongs(found.post.id)]);
-  // Private write-ups: crew, or people from that night. Everyone else gets a plain 404.
   // Private write-ups: crew, people from that night, or anyone with a share link. Everyone else gets a plain 404.
+  const device = await deviceId();
   if (
     post.private &&
     !(await canOpenWithShareKey(env.AUTH_SECRET, post.id, (await searchParams).k)) &&
-    !(await canReadPrivatePost(post.id, Boolean(member), await deviceId()))
+    !(await canReadPrivatePost(post.id, Boolean(member), device))
   )
     notFound();
+  // The night's full album sits at the bottom for people who were there, not for people who were just sent the post.
+  const album = (await isPostAttendee(env, post.id, Boolean(member), device)) ? await albumForPost(env, post.id) : null;
   const shareUrl = `${await requestOrigin()}/posts/${post.slug}${post.private ? `?k=${await postShareKey(env.AUTH_SECRET, post.id)}` : ""}`;
   const section = sectionBySlug(post.section);
   const canEdit = Boolean(member && (member.email === post.author_email || member.role === "admin"));
@@ -223,6 +227,36 @@ export default async function PostPage({ params, searchParams }: Props) {
           {gallery.map((m) => (
             <MediaBlock key={m.id} item={m} base={env.MEDIA_PUBLIC_URL} canEdit={canEdit} wide={m.id === loneLeadPhoto} />
           ))}
+        </section>
+      )}
+
+      {album && album.items.length > 0 && (
+        <section id="album" aria-labelledby="album-h" className="mt-14 max-w-4xl scroll-mt-4 sm:mt-16">
+          <h2 id="album-h" className="display text-3xl">The album</h2>
+          <p className="mt-2 text-dim">
+            Every photo and video from the night. Only people who were there see this, not people you share the post with.
+          </p>
+          <ul className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+            {album.items.map((m) => {
+              const src = `/api/posts/${post.slug}/album/${m.r2_key}`;
+              return (
+                <li key={m.r2_key} className="min-w-0 overflow-hidden rounded bg-night-2">
+                  {m.kind === "video" ? (
+                    <video src={src} controls playsInline preload="none" className="aspect-square w-full bg-black object-cover" />
+                  ) : m.kind === "photo" ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={src} alt={m.caption ?? (m.nickname ? `From ${m.nickname}` : "From the night")} loading="lazy" className="aspect-square w-full object-cover" />
+                  ) : (
+                    <div className="grid aspect-square place-items-center p-3"><audio src={src} controls preload="none" className="w-full" /></div>
+                  )}
+                  <div className="flex items-center justify-between gap-1 pl-2 text-sm">
+                    <span className="min-w-0 truncate text-dim">{m.caption ?? m.nickname ?? ""}</span>
+                    <SaveToPhotos src={src} kind={m.kind} label={`Save ${m.kind}${m.nickname ? ` from ${m.nickname}` : ""}`} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       )}
 

@@ -1,0 +1,22 @@
+import "server-only";
+import { canReadPrivatePost } from "./db";
+import { listAlbum, type NightUpload } from "./nights";
+import { hasAttendeeKey } from "./post-share";
+
+/**
+ * People from the night: crew, a device that RSVP'd / told its story / uploaded, or a browser the
+ * party link sent here (attendee key). People who only got a share link aren't attendees.
+ */
+export async function isPostAttendee(env: CloudflareEnv, postId: string, isMember: boolean, device: string | null): Promise<boolean> {
+  if (isMember) return true;
+  if (await hasAttendeeKey(env.AUTH_SECRET, postId)) return true;
+  return canReadPrivatePost(postId, false, device);
+}
+
+/** The night's whole album (everything uploaded and not tossed), for the post this night became. */
+export async function albumForPost(env: CloudflareEnv, postId: string): Promise<{ nightId: string; items: NightUpload[] } | null> {
+  const night = await env.DB.prepare("SELECT id FROM nights WHERE post_id = ?").bind(postId).first<{ id: string }>();
+  if (!night) return null;
+  const items = (await listAlbum(night.id)).filter((u) => u.decision !== "toss");
+  return { nightId: night.id, items };
+}

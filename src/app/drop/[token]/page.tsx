@@ -6,14 +6,15 @@ import { cf } from "@/lib/env";
 import { mediaUrl } from "@/lib/media-url";
 import { requestOrigin } from "@/lib/origin";
 import { formatDay } from "@/lib/format";
-import { latestDraft, listAlbum, mePass, phaseOf } from "@/lib/nights";
+import { deviceId, latestDraft, listAlbum, mePass, phaseOf } from "@/lib/nights";
 import { parseVenueJson } from "@/lib/venues";
 import { DropClient } from "./DropClient";
 import { StoryBody } from "@/components/StoryBody";
 import { PHOTO_RE, uploadShortId } from "@/lib/inline-media";
 import { InAppNotice } from "@/components/InAppNotice";
 import { fitDisplay } from "./fit";
-import { postShareKey } from "@/lib/post-share";
+import { postAttendeeKey, postShareKey } from "@/lib/post-share";
+import { redirect } from "next/navigation";
 import { HostWaitlistPrompt } from "@/components/HostWaitlistPrompt";
 import { deviceOnWaitlist, waitlistCount as hostWaitlistCount, waitlistLine } from "@/lib/host-waitlist";
 
@@ -50,6 +51,18 @@ const timeFmt = (iso: string) =>
 
 export default async function DropPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+  // Once the night has dropped, the party link is the way into the post: it sends people there
+  // as attendees (album and all) and their browser remembers it, so they don't need this link again.
+  const droppedNight = await nightByToken(token);
+  if (droppedNight?.status === "dropped" && droppedNight.post_id) {
+    const env = await cf();
+    const device = await deviceId();
+    const allowedIn =
+      !droppedNight.private_invite ||
+      Boolean(device && (await env.DB.prepare("SELECT 1 FROM night_rsvps WHERE night_id = ? AND device_id = ? AND approved = 1").bind(droppedNight.id, device).first()));
+    const post = allowedIn ? await env.DB.prepare("SELECT slug FROM posts WHERE id = ?").bind(droppedNight.post_id).first<{ slug: string }>() : null;
+    if (post) redirect(`/posts/${post.slug}?a=${await postAttendeeKey(env.AUTH_SECRET, droppedNight.post_id)}`);
+  }
   const ctx = await dropContext(token);
   if (!ctx) return <Closed />;
   const { env, night, device, verified, allowed } = ctx;
