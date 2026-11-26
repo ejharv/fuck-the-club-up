@@ -19,6 +19,8 @@ export const DEFAULT_PRIVACY = `Fuck The Club Up ("we", "us") runs fucktheclubup
 
 Photos are re-encoded in your browser before upload, which removes location and camera data. **Videos keep their original data, including any location**, so check your phone's settings if that matters to you.
 
+**If you join the host waitlist,** we store the name, email, city and plans you give us. The email is encrypted, only admins can see it, and it's used once: to tell you when hosting opens. Ask any crew member to be taken off and it's deleted.
+
 **If you send a takedown request,** we store what you write and any contact you choose to give.
 
 **Basic logs.** Our hosting provider keeps standard request logs (for example IP address and browser) for security and debugging.

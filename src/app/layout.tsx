@@ -109,6 +109,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           {content.footerLine && <p className="max-w-[60ch] text-dim">{content.footerLine}</p>}
           {content.footerRules && <p className="mono mt-3 text-maize">{content.footerRules}</p>}
           <p className="mono -mx-2 mt-3 flex text-dim">
+            <Link href="/host" className="tap text-maize hover:text-ink">Host your own nights</Link>
             <Link href="/privacy" className="tap hover:text-ink">Privacy</Link>
             <Link href="/terms" className="tap hover:text-ink">Terms</Link>
           </p>

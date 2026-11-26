@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { removeMember } from "@/app/actions";
 import { listMembers } from "@/lib/db";
@@ -29,6 +30,10 @@ export default async function CrewPage() {
       <h1 className="display text-[clamp(3rem,9vw,6rem)] text-ink">The list</h1>
       <p className="mt-4 text-dim">
         Crew can post and host their own nights (up to 3 going at once). The easiest way in is an invite link below: no emails needed. You can also add someone by their Google email. Remove anyone and they lose access right away.
+      </p>
+
+      <p className="mt-4">
+        <Link href="/crew/waitlist" className="mono tap -ml-2 text-maize underline underline-offset-4 hover:text-ink">Host waitlist →</Link>
       </p>
 
       <InviteForm />
