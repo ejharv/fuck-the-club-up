@@ -84,7 +84,7 @@ function Panel({ id, step, title, meta, children, tone = "line" }: { id: string;
           <h2 className="display block text-xl sm:text-2xl">{title}</h2>
           {meta && <span className="mono mt-1 block text-dim">{meta}</span>}
         </div>
-        <span aria-hidden className="mono shrink-0 text-dim transition-transform group-open:rotate-180">▾</span>
+        <span aria-hidden className="mono shrink-0 text-dim transition-transform group-open:rotate-180 motion-reduce:transition-none">▾</span>
       </summary>
       <div className="px-4 pb-5 sm:px-6 sm:pb-6">{children}</div>
     </details>
@@ -99,9 +99,16 @@ type Step = { id: string; n: number; label: string; value?: string; done?: boole
 
 /** Sticky strip: where the night stands, and a thumb-reachable jump to each step. */
 function StatusBar({ steps, next }: { steps: Step[]; next: string | null }) {
+  const list = useRef<HTMLOListElement>(null);
+  // On a phone the strip scrolls sideways: start it at the step that needs attention.
+  useEffect(() => {
+    const ol = list.current;
+    const cur = ol?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (ol && cur) ol.scrollLeft = Math.max(0, cur.offsetLeft - 16);
+  }, [next]);
   return (
     <nav aria-label="Steps for this night" className="sticky top-0 z-30 -mx-4 mt-6 border-y border-line bg-night/95 backdrop-blur sm:-mx-6">
-      <ol className="flex gap-2 overflow-x-auto px-4 py-2 sm:px-6 [scrollbar-width:none]">
+      <ol ref={list} className="relative flex gap-2 overflow-x-auto overscroll-x-contain px-4 py-2 sm:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {steps.map((s) => (
           <li key={s.id} className="shrink-0">
             <a
@@ -304,8 +311,8 @@ function GuestSongsPanel({ nightId, songs }: { nightId: string; songs: Array<{ i
       <p className="mt-1 text-sm text-dim">Added on the party link. They go on the post&apos;s playlist when it drops, after the draft&apos;s songs.</p>
       <ul className="mt-3 divide-y divide-line rounded border border-line">
         {songs.map((s) => (
-          <li key={s.id} className="flex items-center justify-between gap-3 p-3">
-            <span className="min-w-0 truncate">
+          <li key={s.id} className="flex items-center justify-between gap-3 py-1 pl-3 pr-1">
+            <span className="min-w-0 break-words leading-snug">
               <strong>{s.title}</strong>
               {s.artist && <span className="text-dim"> · {s.artist}</span>}
             </span>
@@ -360,10 +367,12 @@ function HostRow({ nightId, host, canEdit, canRemove, isMe }: { nightId: string;
             value={name}
             onChange={(e) => { setName(e.target.value); setSaved(false); }}
             maxLength={40}
-            placeholder={isMe ? "Your name on the invite" : "Their name on the invite"}
-            className="field flex-1"
+            placeholder={isMe ? "Your name" : "Their name"}
+            autoComplete={isMe ? "nickname" : "off"}
+            enterKeyHint="done"
+            className="field min-w-0 flex-1"
           />
-          <button type="button" disabled={pending || name === host.name} onClick={() => run(() => setHostName(nightId, host.email, name), () => setSaved(true))} className={btnGhost}>
+          <button type="button" disabled={pending || name === host.name} onClick={() => run(() => setHostName(nightId, host.email, name), () => setSaved(true))} className={`${btnGhost} shrink-0`}>
             {pending ? "Saving…" : "Save"}
           </button>
         </div>
@@ -400,11 +409,13 @@ function HostsPanel({ nightId, hosts, isAdmin, me }: { nightId: string; hosts: A
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Add a co-host by Google email"
+            inputMode="email"
+            enterKeyHint="done"
             autoComplete="off"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            className="field sm:flex-1"
+            className="field min-w-0 sm:flex-1"
           />
           <button type="button" disabled={pending || !email} onClick={() => run(() => addHost(nightId, email), () => setEmail(""))} className={btnGhost}>
             Add host
@@ -502,11 +513,11 @@ function GuestsPanel({ nightId, rsvps, limits }: { nightId: string; rsvps: Rsvp[
       meta={`${headcount}${limits.capacity !== null ? ` of ${limits.capacity}` : ""} going${waitlist.length ? ` · ${waitlist.length} waitlisted` : ""}`}
     >
       <div className="flex items-end gap-3">
-        <div>
+        <div className="w-32">
           <label htmlFor="g-cap" className="mb-1 block text-sm font-bold">Guest limit</label>
-          <input id="g-cap" value={capacity} onChange={(e) => setCapacity(e.target.value)} type="number" inputMode="numeric" min={1} max={5000} placeholder="No limit" className="field sm:w-32" />
+          <input id="g-cap" value={capacity} onChange={(e) => setCapacity(e.target.value)} type="number" inputMode="numeric" enterKeyHint="done" min={1} max={5000} placeholder="No limit" className="field" />
         </div>
-        <button type="button" disabled={pending} onClick={() => run(() => setGuestLimits(nightId, capacity))} className={btnGhost}>
+        <button type="button" disabled={pending} onClick={() => run(() => setGuestLimits(nightId, capacity))} className={`${btnGhost} min-h-12 shrink-0`}>
           {pending ? "Saving…" : "Save limit"}
         </button>
       </div>
@@ -516,12 +527,12 @@ function GuestsPanel({ nightId, rsvps, limits }: { nightId: string; rsvps: Rsvp[
           <p className="mono text-maize">Asking to come ({requests.length})</p>
           <ul className="mt-2 divide-y divide-line">
             {requests.map((g) => (
-              <li key={g.device_id} className="flex min-h-12 items-center justify-between gap-3">
-                <span className="min-w-0 flex-1 truncate font-bold">{g.nickname}</span>
-                <button type="button" disabled={pending} onClick={() => run(() => approveRsvp(nightId, g.device_id))} className="inline-flex min-h-11 items-center rounded-full bg-maize px-4 text-sm font-bold text-night hover:bg-ink">
+              <li key={g.device_id} className="flex min-h-12 items-center justify-between gap-2 py-1">
+                <span className="min-w-0 flex-1 break-words font-bold leading-snug">{g.nickname}</span>
+                <button type="button" disabled={pending} onClick={() => run(() => approveRsvp(nightId, g.device_id))} className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-maize px-4 text-sm font-bold text-night hover:bg-ink disabled:opacity-50">
                   Approve
                 </button>
-                <button type="button" disabled={pending} onClick={() => confirm(`Say no to ${g.nickname}?`) && run(() => removeRsvp(nightId, g.device_id))} className={textBtn}>
+                <button type="button" disabled={pending} onClick={() => confirm(`Say no to ${g.nickname}?`) && run(() => removeRsvp(nightId, g.device_id))} className={`${textBtn} shrink-0`}>
                   Decline
                 </button>
               </li>
@@ -536,7 +547,7 @@ function GuestsPanel({ nightId, rsvps, limits }: { nightId: string; rsvps: Rsvp[
               <p className="mono text-maize">{label} ({list.length})</p>
               <ul className="mt-2 divide-y divide-line rounded border border-line">
                 {list.map((g) => (
-                  <li key={g.device_id} className="flex min-h-12 items-center justify-between gap-3 px-3">
+                  <li key={g.device_id} className="flex min-h-12 items-center justify-between gap-1 pl-3 pr-1">
                     <span className="min-w-0 flex-1 truncate">{g.nickname}</span>
                     {g.mePath && <CopyGuestLink path={g.mePath} name={g.nickname} />}
                     <button
@@ -576,10 +587,10 @@ function AccountsPanel({ nightId, accounts, rsvps }: { nightId: string; accounts
           {accounts.map((a) => (
             <li key={a.device_id} className="rounded bg-night-2 p-4">
               <div className="-my-2 flex items-center justify-between gap-3">
-                <span className="mono text-maize">{a.nickname}</span>
-                <button type="button" disabled={pending} onClick={() => confirm(`Remove ${a.nickname}'s story?`) && run(() => removeAccount(nightId, a.device_id))} className={`${textBtn} -mr-2`}>Remove</button>
+                <span className="mono min-w-0 break-words text-maize">{a.nickname}</span>
+                <button type="button" disabled={pending} onClick={() => confirm(`Remove ${a.nickname}'s story?`) && run(() => removeAccount(nightId, a.device_id))} className={`${textBtn} -mr-2 shrink-0`}>Remove</button>
               </div>
-              <p className="mt-2 whitespace-pre-line">{a.body.replace(/\[\[photo:[0-9a-f]{8}\]\]/g, "[photo]")}</p>
+              <p className="mt-2 whitespace-pre-line [overflow-wrap:anywhere]">{a.body.replace(/\[\[photo:[0-9a-f]{8}\]\]/g, "[photo]")}</p>
             </li>
           ))}
         </ul>
@@ -699,27 +710,28 @@ function DraftPanel({
           <DraftSavedNote savedAt={local.savedAt} />
           <div>
             <label htmlFor="draft-title" className="mb-1 block text-sm font-bold">Title</label>
-            <input id="draft-title" name="title" required maxLength={140} defaultValue={draft?.title ?? ""} placeholder="Title" className="field text-xl" />
+            <input id="draft-title" name="title" required maxLength={140} autoComplete="off" enterKeyHint="next" defaultValue={draft?.title ?? ""} placeholder="Title" className="field text-xl" />
           </div>
           <div>
             <label htmlFor="draft-dek" className="mb-1 block text-sm font-bold">Dek</label>
-            <input id="draft-dek" name="dek" maxLength={200} defaultValue={draft?.dek ?? ""} placeholder="One line under the title" className="field" />
+            <input id="draft-dek" name="dek" maxLength={200} autoComplete="off" enterKeyHint="next" defaultValue={draft?.dek ?? ""} placeholder="One line under the title" className="field" />
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <label htmlFor="draft-night" className="mb-1 block text-sm font-bold">The night</label>
-              <input id="draft-night" name="nightLabel" maxLength={80} defaultValue={draft?.night_label ?? ""} className="field" />
+              <input id="draft-night" name="nightLabel" maxLength={80} autoComplete="off" enterKeyHint="next" defaultValue={draft?.night_label ?? ""} className="field" />
             </div>
             <div>
               <label htmlFor="draft-damage" className="mb-1 block text-sm font-bold">Damage</label>
-              <input id="draft-damage" name="damage" maxLength={80} defaultValue={draft?.damage ?? ""} className="field" />
+              <input id="draft-damage" name="damage" maxLength={80} autoComplete="off" enterKeyHint="next" defaultValue={draft?.damage ?? ""} className="field" />
             </div>
             <div>
               <label htmlFor="draft-ride" className="mb-1 block text-sm font-bold">Ride home</label>
-              <input id="draft-ride" name="rideHome" maxLength={160} defaultValue={draft?.ride_home ?? ""} className="field" />
+              <input id="draft-ride" name="rideHome" maxLength={160} autoComplete="off" enterKeyHint="next" defaultValue={draft?.ride_home ?? ""} className="field" />
             </div>
           </div>
-          <div>
+          {/* The steps strip is sticky at the top of this page: park the editor's toolbar just under it. */}
+          <div className="[&_[role=toolbar]]:top-[3.875rem]">
             <label htmlFor="draft-body" className="mb-1 block text-sm font-bold">Body</label>
             <RichStory
               name="body"
@@ -739,7 +751,7 @@ function DraftPanel({
           </div>
           <div>
             <label htmlFor="draft-songs" className="mb-1 block text-sm font-bold">Songs of the night</label>
-            <textarea id="draft-songs" name="songs" rows={5} defaultValue={songsToLines(draftSongs)} placeholder={"Paste a Spotify, SoundCloud, YouTube or Apple Music link\nor type: The Killers - Mr. Brightside"} className="field font-mono text-sm leading-relaxed" />
+            <textarea id="draft-songs" name="songs" rows={5} defaultValue={songsToLines(draftSongs)} placeholder={"Paste a Spotify, SoundCloud, YouTube or Apple Music link\nor type: The Killers - Mr. Brightside"} className="field font-mono text-base leading-relaxed sm:text-sm" />
             <p className="mt-1 text-sm text-dim">One per line, &quot;Artist - Title&quot; or just the title. They go on the post and the Playlists tab.</p>
           </div>
           <div className="sticky bottom-0 -mx-4 border-t border-line bg-night/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
@@ -747,7 +759,7 @@ function DraftPanel({
           </div>
         </form>
       ) : draft ? (
-        <div className="mt-6 rounded-md bg-night-2 p-4 sm:p-8">
+        <div className="mt-6 min-w-0 rounded-md bg-night-2 p-4 [overflow-wrap:anywhere] sm:p-8">
           <h3 className="display text-[clamp(1.8rem,5vw,3rem)]">{draft.title}</h3>
           {draft.dek && <p className="mt-3 text-xl">{draft.dek}</p>}
           <p className="mono mt-4 text-maize">{[draft.night_label, draft.damage, draft.ride_home].filter(Boolean).join(" · ")}</p>
@@ -773,7 +785,7 @@ function DraftPanel({
           {review.notes.length ? (
             <ul className="mt-2 space-y-2">
               {review.notes.map((n, i) => (
-                <li key={i} className="rounded bg-night-2 p-3"><span className="mono text-maize">{n.nickname ?? "Admin"}</span> {n.body}</li>
+                <li key={i} className="rounded bg-night-2 p-3 [overflow-wrap:anywhere]"><span className="mono text-maize">{n.nickname ?? "Admin"}</span> {n.body}</li>
               ))}
             </ul>
           ) : (

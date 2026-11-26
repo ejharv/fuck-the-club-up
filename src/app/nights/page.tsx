@@ -40,8 +40,8 @@ export default async function NightsPage() {
           New night
         </Link>}
       </div>
-      {isAdmin && <nav aria-label="Admin" className="mono mt-4 flex flex-wrap gap-x-2 text-maize">
-        <Link href="/crew" className="-ml-2 inline-flex min-h-11 items-center px-2 underline underline-offset-4">Crew and invites</Link>
+      {isAdmin && <nav aria-label="Admin" className="mono -mx-2 mt-4 flex flex-wrap gap-x-2 text-maize">
+        <Link href="/crew" className="inline-flex min-h-11 items-center px-2 underline underline-offset-4">Crew and invites</Link>
         <Link href="/site" className="inline-flex min-h-11 items-center px-2 underline underline-offset-4">Edit site</Link>
         <Link href="/takedowns" className="inline-flex min-h-11 items-center px-2 underline underline-offset-4">Takedowns</Link>
       </nav>}
@@ -64,9 +64,9 @@ export default async function NightsPage() {
         <ul className="mt-8 border-t border-line">
           {results.map((n) => (
             <li key={n.id} className="border-b border-line">
-              <Link href={`/nights/${n.id}`} className="group grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 py-4 hover:text-maize sm:grid-cols-[8rem_1fr_auto_auto] sm:gap-x-6 sm:py-5">
+              <Link href={`/nights/${n.id}`} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-4 hover:text-maize sm:grid-cols-[8rem_minmax(0,1fr)_auto_auto] sm:gap-x-6 sm:py-5">
                 <span className="mono col-start-1 text-maize">{formatDay(n.night_of)}</span>
-                <span className="display col-start-1 text-2xl sm:col-start-2 sm:row-start-1">{n.name}</span>
+                <span className="display col-start-1 min-w-0 text-2xl sm:col-start-2 sm:row-start-1">{n.name}</span>
                 <span className="col-start-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-dim sm:col-start-3 sm:row-start-1">
                   <span className={`mono rounded border px-1.5 py-0.5 ${phaseOf(n) === "after" && n.status !== "reviewing" ? "border-maize text-maize" : phaseOf(n) === "live" ? "border-pink text-pink" : "border-line text-dim"}`}>
                     {n.status === "reviewing" ? "Drop scheduled" : phaseLabel[phaseOf(n)]}

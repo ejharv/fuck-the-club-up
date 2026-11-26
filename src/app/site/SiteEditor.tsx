@@ -38,7 +38,7 @@ function Field({
       {rows ? (
         <textarea id={id} value={value} onChange={(e) => onChange(e.target.value)} rows={rows} maxLength={max} className="field leading-relaxed" />
       ) : (
-        <input id={id} value={value} onChange={(e) => onChange(e.target.value)} maxLength={max} className="field" />
+        <input id={id} value={value} onChange={(e) => onChange(e.target.value)} maxLength={max} autoComplete="off" className="field" />
       )}
       {hint && <p className="mt-1 text-sm text-dim">{hint}</p>}
     </div>
@@ -67,7 +67,7 @@ export function SiteEditor({ content, defaults, sections }: Props) {
       <fieldset className="min-w-0 space-y-5 rounded-md border border-line p-4 sm:p-6">
         <legend className="display px-2 text-2xl text-maize">Home page</legend>
         <Field id="homeKicker" label="Line above the big logo" value={c.homeKicker} def={defaults.homeKicker} onChange={(v) => set("homeKicker", v)} max={160} />
-        <Field id="homeLede" label="Line under the big logo" value={c.homeLede} def={defaults.homeLede} onChange={(v) => set("homeLede", v)} rows={2} max={400} />
+        <Field id="homeLede" label="Line under the big logo" value={c.homeLede} def={defaults.homeLede} onChange={(v) => set("homeLede", v)} rows={3} max={400} />
       </fieldset>
 
       <fieldset className="min-w-0 space-y-5 rounded-md border border-line p-4 sm:p-6">
@@ -100,7 +100,7 @@ export function SiteEditor({ content, defaults, sections }: Props) {
           <p className="mt-2 text-sm text-dim">The first rule is the one people confirm when they post, so keep it about names and consent.</p>
         </div>
         <Field id="storyTitle" label="Story box heading" value={c.storyTitle} def={defaults.storyTitle} onChange={(v) => set("storyTitle", v)} max={160} />
-        <Field id="storyBody" label="Story box text" hint="Add a contact link here, e.g. [DM us](https://instagram.com/…), or clear both story fields to hide the box." value={c.storyBody} def={defaults.storyBody} onChange={(v) => set("storyBody", v)} rows={2} max={400} />
+        <Field id="storyBody" label="Story box text" hint="Add a contact link here, e.g. [DM us](https://instagram.com/…), or clear both story fields to hide the box." value={c.storyBody} def={defaults.storyBody} onChange={(v) => set("storyBody", v)} rows={3} max={400} />
       </fieldset>
 
       <fieldset className="min-w-0 space-y-5 rounded-md border border-line p-4 sm:p-6">
@@ -116,13 +116,13 @@ export function SiteEditor({ content, defaults, sections }: Props) {
             max={200}
           />
         ))}
-        <Field id="playlistsIntro" label="Playlists intro" value={c.playlistsIntro} def={defaults.playlistsIntro} onChange={(v) => set("playlistsIntro", v)} rows={2} max={400} />
-        <Field id="placesIntro" label="Places intro" value={c.placesIntro} def={defaults.placesIntro} onChange={(v) => set("placesIntro", v)} rows={2} max={400} />
+        <Field id="playlistsIntro" label="Playlists intro" value={c.playlistsIntro} def={defaults.playlistsIntro} onChange={(v) => set("playlistsIntro", v)} rows={3} max={400} />
+        <Field id="placesIntro" label="Places intro" value={c.placesIntro} def={defaults.placesIntro} onChange={(v) => set("placesIntro", v)} rows={3} max={400} />
       </fieldset>
 
       <fieldset className="min-w-0 space-y-5 rounded-md border border-line p-4 sm:p-6">
         <legend className="display px-2 text-2xl text-maize">Privacy and terms</legend>
-        <Field id="legalContact" label="How people reach you" hint="Shown where the policies say {{contact}}. An email works best, e.g. [hello@fucktheclubup.com](mailto:hello@fucktheclubup.com)." value={c.legalContact} def={defaults.legalContact} onChange={(v) => set("legalContact", v)} rows={2} max={400} />
+        <Field id="legalContact" label="How people reach you" hint="Shown where the policies say {{contact}}. An email works best, e.g. [hello@fucktheclubup.com](mailto:hello@fucktheclubup.com)." value={c.legalContact} def={defaults.legalContact} onChange={(v) => set("legalContact", v)} rows={3} max={400} />
         <Field id="privacyBody" label="Privacy policy" hint="Markdown. Update it if you change what the site collects." value={c.privacyBody} def={defaults.privacyBody} onChange={(v) => set("privacyBody", v)} rows={16} max={30000} />
         <Field id="termsBody" label="Terms of service" hint="Markdown." value={c.termsBody} def={defaults.termsBody} onChange={(v) => set("termsBody", v)} rows={16} max={30000} />
       </fieldset>

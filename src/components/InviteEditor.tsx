@@ -78,9 +78,9 @@ export function InviteEditor({ nightId, invite }: { nightId: string; invite: Inv
 
   return (
     <div className="mt-5 rounded-md border border-line">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-12 w-full items-center justify-between gap-3 px-4 text-left font-bold">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2 text-left font-bold leading-snug">
         Edit the invite: video, photo, details, rules
-        <span className="mono text-maize">{open ? "Close" : "Open"}</span>
+        <span aria-hidden className="mono shrink-0 text-maize">{open ? "Close" : "Open"}</span>
       </button>
       {open && (
         <div className="space-y-5 border-t border-line p-4">
@@ -118,25 +118,25 @@ export function InviteEditor({ nightId, invite }: { nightId: string; invite: Inv
           <form action={save} className="space-y-4">
             <div>
               <label htmlFor="inv-name" className="mb-1 block text-sm font-bold">Name of the night</label>
-              <input id="inv-name" name="name" required maxLength={100} defaultValue={invite.name} className="field" />
+              <input id="inv-name" name="name" required maxLength={100} autoComplete="off" enterKeyHint="next" defaultValue={invite.name} className="field" />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="inv-start" className="mb-1 block text-sm font-bold">Party starts</label>
-                <input id="inv-start" name="startsAt" type="datetime-local" required defaultValue={toLocalInput(invite.opensAt)} className="field" />
+                <input id="inv-start" name="startsAt" type="datetime-local" required defaultValue={toLocalInput(invite.opensAt)} className="field min-h-12" />
               </div>
               <div>
                 <label htmlFor="inv-close" className="mb-1 block text-sm font-bold">Photos close</label>
-                <input id="inv-close" name="closesAt" type="datetime-local" required defaultValue={toLocalInput(invite.closesAt)} className="field" />
+                <input id="inv-close" name="closesAt" type="datetime-local" required defaultValue={toLocalInput(invite.closesAt)} className="field min-h-12" />
               </div>
             </div>
             <div>
               <label htmlFor="inv-loc" className="mb-1 block text-sm font-bold">Where</label>
-              <input id="inv-loc" name="location" maxLength={200} defaultValue={invite.location} className="field" />
+              <input id="inv-loc" name="location" maxLength={200} autoComplete="off" enterKeyHint="next" defaultValue={invite.location} className="field" />
             </div>
             <div>
               <label htmlFor="inv-dress" className="mb-1 block text-sm font-bold">Dress code</label>
-              <input id="inv-dress" name="dressCode" maxLength={100} defaultValue={invite.dressCode} className="field" />
+              <input id="inv-dress" name="dressCode" maxLength={100} autoComplete="off" enterKeyHint="next" defaultValue={invite.dressCode} className="field" />
             </div>
             <div>
               <label htmlFor="inv-details" className="mb-1 block text-sm font-bold">The plan</label>

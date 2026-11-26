@@ -60,7 +60,7 @@ export function PhoneUploadQR({ onFiles }: { onFiles: (items: PickedItem[]) => v
         <button type="button" onClick={start} className="inline-flex min-h-11 items-center rounded-full border border-ink px-5 font-bold hover:border-maize hover:text-maize">
           Add from phone
         </button>
-        {received > 0 && <span className="ml-3 text-sm text-maize">{received} received from your phone</span>}
+        {received > 0 && <span role="status" className="ml-3 text-sm text-maize">{received} received from your phone</span>}
         {error && <p role="alert" className="mt-2 text-sm text-pink">{error}</p>}
       </div>
     );

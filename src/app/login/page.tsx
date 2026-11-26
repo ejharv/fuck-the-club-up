@@ -32,7 +32,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       )}
       <form action={signInWithGoogle} className="mt-8">
         <input type="hidden" name="next" value={safePath(next, "/new")} />
-        <button className="w-full rounded-full bg-ink px-6 py-3.5 font-bold text-night hover:bg-maize sm:w-auto">
+        <button className="inline-flex min-h-14 w-full items-center justify-center rounded-full bg-ink px-8 text-lg font-bold text-night hover:bg-maize sm:w-auto">
           Continue with Google
         </button>
       </form>

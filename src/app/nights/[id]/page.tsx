@@ -76,10 +76,10 @@ export default async function NightAdminPage({
   const phase = phaseOf(night);
   return (
     <section className="mx-auto max-w-5xl px-4 pt-12 sm:px-6">
-      <p className="mono text-pink">
-        <Link href="/nights" className="hover:text-ink">Nights</Link> / {formatDay(night.night_of)}
+      <p className="mono -mt-3 text-pink">
+        <Link href="/nights" className="-ml-2 inline-flex min-h-11 items-center pl-2 pr-1 underline-offset-4 hover:text-ink hover:underline">← Nights</Link> / {formatDay(night.night_of)}
       </p>
-      <h1 className="display mt-3 text-[clamp(2.5rem,8vw,5rem)]">{night.name}</h1>
+      <h1 className="display mt-1 text-[clamp(2.5rem,8vw,5rem)]">{night.name}</h1>
       {post && (
         <p className="mt-4 rounded-md border-2 border-dashed border-maize p-4">
           Dropped.{" "}

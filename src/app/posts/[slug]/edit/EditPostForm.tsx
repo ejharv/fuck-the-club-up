@@ -139,15 +139,15 @@ export function EditPostForm({
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label htmlFor="night" className="mb-2 block text-sm font-bold">The night</label>
-            <input id="night" name="night" maxLength={80} defaultValue={post.night} className="field" />
+            <input id="night" name="night" maxLength={80} autoComplete="off" enterKeyHint="next" defaultValue={post.night} className="field" />
           </div>
           <div>
             <label htmlFor="damage" className="mb-2 block text-sm font-bold">Damage</label>
-            <input id="damage" name="damage" maxLength={80} defaultValue={post.damage} className="field" />
+            <input id="damage" name="damage" maxLength={80} autoComplete="off" enterKeyHint="next" defaultValue={post.damage} className="field" />
           </div>
           <div>
             <label htmlFor="rideHome" className="mb-2 block text-sm font-bold">Ride home</label>
-            <input id="rideHome" name="rideHome" maxLength={160} required defaultValue={post.rideHome} className="field" />
+            <input id="rideHome" name="rideHome" maxLength={160} autoComplete="off" enterKeyHint="next" required defaultValue={post.rideHome} className="field" />
           </div>
         </div>
       </fieldset>
@@ -226,7 +226,7 @@ export function EditPostForm({
 
       <fieldset className="min-w-0 rounded-md border border-dashed border-line p-4 sm:p-6">
         <legend className="mono px-2 text-maize">Add photos, videos and music</legend>
-        <div className="mb-4">
+        <div className="mb-4 [@media(pointer:coarse)]:hidden">
           <PhoneUploadQR onFiles={addFromPhone} />
         </div>
         <MediaPicker

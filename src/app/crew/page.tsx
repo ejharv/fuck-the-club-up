@@ -45,7 +45,7 @@ export default async function CrewPage() {
             {invites.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded bg-night-2 py-2 pl-3 pr-1 text-sm">
                 <span className={`mono ${i.role === "admin" ? "text-pink" : "text-maize"}`}>{i.role}</span>
-                <span>{i.label ?? i.email ?? "Anyone with the link"}</span>
+                <span className="min-w-0 break-words">{i.label ?? i.email ?? "Anyone with the link"}</span>
                 <span className="text-dim">
                   {i.uses}/{i.max_uses} used · expires {new Date(i.expires_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Detroit" })}
                 </span>

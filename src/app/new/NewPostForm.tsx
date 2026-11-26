@@ -114,15 +114,15 @@ export function NewPostForm({ today }: { today: string }) {
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label htmlFor="night" className="mb-2 block text-sm font-bold">The night</label>
-            <input id="night" name="night" maxLength={80} className="field" placeholder="Saturday, game day" />
+            <input id="night" name="night" maxLength={80} autoComplete="off" enterKeyHint="next" className="field" placeholder="Saturday, game day" />
           </div>
           <div>
             <label htmlFor="damage" className="mb-2 block text-sm font-bold">Damage</label>
-            <input id="damage" name="damage" maxLength={80} className="field" placeholder="$20 and my dignity" />
+            <input id="damage" name="damage" maxLength={80} autoComplete="off" enterKeyHint="next" className="field" placeholder="$20 and my dignity" />
           </div>
           <div>
             <label htmlFor="rideHome" className="mb-2 block text-sm font-bold">Ride home</label>
-            <input id="rideHome" name="rideHome" maxLength={160} required className="field" placeholder="Two Ubers and the buddy rule" />
+            <input id="rideHome" name="rideHome" maxLength={160} autoComplete="off" enterKeyHint="next" required className="field" placeholder="Two Ubers and the buddy rule" />
           </div>
         </div>
       </fieldset>
@@ -150,7 +150,7 @@ export function NewPostForm({ today }: { today: string }) {
       <fieldset className="min-w-0 rounded-md border border-dashed border-line p-4 sm:p-6">
         <legend className="mono px-2 text-maize">Photos, videos and music</legend>
         <p className="mb-4 text-sm text-dim">Photos up to 25 MB, videos up to 400 MB, audio up to 60 MB. Tap a photo to make it the cover.</p>
-        <div className="mb-4">
+        <div className="mb-4 [@media(pointer:coarse)]:hidden">
           <PhoneUploadQR onFiles={addFromPhone} />
         </div>
         <MediaPicker items={items} setItems={setItems} coverKey={coverKey} setCoverKey={setCoverKey} room={MAX_FILES_PER_POST} />
