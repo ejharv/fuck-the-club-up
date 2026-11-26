@@ -12,6 +12,7 @@ import { DropClient } from "./DropClient";
 import { StoryBody } from "@/components/StoryBody";
 import { PHOTO_RE, uploadShortId } from "@/lib/inline-media";
 import { InAppNotice } from "@/components/InAppNotice";
+import { fitDisplay } from "./fit";
 import { postShareKey } from "@/lib/post-share";
 import { HostWaitlistPrompt } from "@/components/HostWaitlistPrompt";
 import { deviceOnWaitlist, waitlistCount as hostWaitlistCount, waitlistLine } from "@/lib/host-waitlist";
@@ -200,11 +201,11 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
 
   return (
     <article className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-10">
-      <InAppNotice />
+      <InAppNotice phase={phase} />
       <p className="mono text-pink">
         {phase === "invite" ? "You're invited" : phase === "live" ? "It's happening" : phase === "after" ? "The morning after" : "It dropped"}
       </p>
-      <h1 className="display mt-3 break-words text-[clamp(2.5rem,11vw,6rem)]">{night.name}</h1>
+      <h1 className="display mt-3" style={fitDisplay(night.name, { maxVw: 11, maxRem: 6, boxPx: 720 })}>{night.name}</h1>
       {hostedBy && <p className="mono mt-3 text-maize">Hosted by {hostedBy}</p>}
       {night.invite_media_key && phase !== "dropped" && (
         <div className="mt-6 overflow-hidden rounded-md border border-line bg-black">
@@ -222,15 +223,21 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
         <section aria-labelledby="how-h" className="mt-6 rounded-md border border-line bg-night-2 p-4 sm:p-5">
           <h2 id="how-h" className="mono text-pink">How this works</h2>
           <ol className="mt-3 space-y-3">
-            {[
-              ["RSVP now", "Pick a name or nickname. No sign-up, no app."],
-              ["On the night, use this same link", "Drop your photos and videos and write your side of the story."],
-            ].map(([t, d], i) => (
+            {(phase === "live"
+              ? [
+                  ...(verified ? [] : [["Tap the quick check below", "No sign-up, no app. Your phone remembers you for this night."]]),
+                  ["Drop your photos and tell your side", "Straight from your camera roll. It all becomes one post."],
+                ]
+              : [
+                  ["RSVP now", "Pick a name or nickname. No sign-up, no app."],
+                  ["On the night, use this same link", "Drop your photos and videos and write your side of the story."],
+                ]
+            ).map(([t, d], i) => (
               <li key={t} className="flex gap-3">
                 <span className="display grid h-8 w-8 shrink-0 place-items-center rounded-full bg-maize text-night">{i + 1}</span>
                 <span>
                   <strong className="block leading-snug">{t}</strong>
-                  <span className="text-sm text-dim">{d}</span>
+                  <span className="mt-0.5 block text-sm leading-snug text-dim">{d}</span>
                 </span>
               </li>
             ))}
@@ -239,7 +246,7 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
       )}
 
       {phase === "invite" && !asking && (
-        <dl className="mt-6 grid gap-3 rounded-md border-2 border-dashed border-maize p-4 sm:grid-cols-2 sm:gap-4 sm:p-5">
+        <dl className="mt-6 grid min-w-0 gap-3 rounded-md border-2 border-dashed border-maize p-4 sm:grid-cols-2 sm:gap-4 sm:p-5">
           <div>
             <dt className="mono text-maize">When</dt>
             <dd className="mt-0.5 text-lg leading-snug">{timeFmt(night.opens_at)}</dd>
@@ -253,14 +260,14 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
           {night.dress_code && (
             <div>
               <dt className="mono text-maize">Dress code</dt>
-              <dd className="mt-0.5 text-lg leading-snug">{night.dress_code}</dd>
+              <dd className="mt-0.5 text-lg leading-snug break-words">{night.dress_code}</dd>
             </div>
           )}
         </dl>
       )}
 
       {phase !== "invite" && (
-        <p className="mt-3 text-dim">
+        <p className="mt-3 text-pretty text-dim">
           {formatDay(night.night_of)}
           {phase === "live" && ` · open until ${timeFmt(night.closes_at)}`}
         </p>
@@ -272,8 +279,8 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
           href={`/posts/${post.slug}${post.private && allowed ? `?k=${await postShareKey(env.AUTH_SECRET, post.id)}` : ""}`}
           className="mt-8 flex min-h-16 items-center justify-between gap-4 rounded-md border-2 border-dashed border-maize p-5 text-lg hover:bg-night-2"
         >
-          <span>The story is up.</span>
-          <span className="font-bold text-maize underline underline-offset-4">Read it →</span>
+          <span className="min-w-0">The story is up.</span>
+          <span className="shrink-0 font-bold text-maize underline underline-offset-4">Read it →</span>
         </Link>
       )}
 
@@ -288,7 +295,7 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
               Who&apos;s coming{headcount ? ` (${headcount})` : ""}
               {spotsLeft !== null && <span className="text-dim"> · {spotsLeft ? `${spotsLeft} ${spotsLeft === 1 ? "spot" : "spots"} left` : `full${waitlistCount ? `, ${waitlistCount} waitlisted` : ""}`}</span>}
             </h2>
-            <p className="mt-2 text-lg">
+            <p className="mt-2 text-lg leading-snug break-words">
               {going.length ? going.join(", ") : "Nobody yet. Be the first."}
               {maybe.length ? <span className="text-dim"> (maybe: {maybe.join(", ")})</span> : null}
             </p>
@@ -296,15 +303,15 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
           {night.invite_details && (
             <div>
               <h2 className="mono text-maize">The plan</h2>
-              <p className="mt-2 whitespace-pre-line text-lg">{night.invite_details}</p>
+              <p className="mt-2 whitespace-pre-line break-words text-lg leading-snug">{night.invite_details}</p>
             </div>
           )}
           {night.invite_rules && (
             <div>
               <h2 className="mono text-maize">Party rules</h2>
-              <ol className="mt-2 space-y-1 text-lg">
+              <ol className="mt-2 space-y-2 text-lg leading-snug">
                 {night.invite_rules.split("\n").map((rule, i) => (
-                  <li key={i} className="flex gap-3"><span className="display text-pink">{i + 1}</span><span>{rule}</span></li>
+                  <li key={i} className="flex gap-3"><span className="display w-5 shrink-0 text-pink">{i + 1}</span><span className="min-w-0 break-words">{rule}</span></li>
                 ))}
               </ol>
             </div>
