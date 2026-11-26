@@ -16,18 +16,25 @@ import { sectionBySlug } from "@/lib/sections";
 import { spotifySearch } from "@/lib/tracks";
 import { placeAnchor } from "@/lib/venues";
 import { currentMember } from "@/lib/session";
+import { isPostShareKey, postShareKey } from "@/lib/post-share";
+import { requestOrigin } from "@/lib/origin";
+import { ShareButton } from "@/components/ShareButton";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ k?: string | string[] }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const found = await getPost((await params).slug);
   if (!found) return {};
   const env = await cf();
   const { post } = found;
   // Private write-ups don't leak their title or photos into link previews or search.
-  if (post.private) return { title: "A private night", robots: { index: false, follow: false } };
+  if (post.private) {
+    // A share link (?k=) gets the real title in its link preview; never indexed, never anywhere else.
+    if (!(await isPostShareKey(env.AUTH_SECRET, post.id, (await searchParams).k))) return { title: "A private night", robots: { index: false, follow: false } };
+    return { title: post.title, description: post.dek ?? undefined, robots: { index: false, follow: false }, referrer: "no-referrer" };
+  }
   return {
     title: post.title,
     description: post.dek ?? undefined,
@@ -104,13 +111,20 @@ function MediaBlock({ item, base, canEdit, wide }: { item: MediaRow; base: strin
   );
 }
 
-export default async function PostPage({ params }: Props) {
+export default async function PostPage({ params, searchParams }: Props) {
   const found = await getPost((await params).slug);
   if (!found) notFound();
   const { post, media } = found;
   const [env, member, venues, songs] = await Promise.all([cf(), currentMember(), postVenues(found.post.id), postSongs(found.post.id)]);
   // Private write-ups: crew, or people from that night. Everyone else gets a plain 404.
-  if (post.private && !(await canReadPrivatePost(post.id, Boolean(member), await deviceId()))) notFound();
+  // Private write-ups: crew, people from that night, or anyone with a share link. Everyone else gets a plain 404.
+  if (
+    post.private &&
+    !(await isPostShareKey(env.AUTH_SECRET, post.id, (await searchParams).k)) &&
+    !(await canReadPrivatePost(post.id, Boolean(member), await deviceId()))
+  )
+    notFound();
+  const shareUrl = `${await requestOrigin()}/posts/${post.slug}${post.private ? `?k=${await postShareKey(env.AUTH_SECRET, post.id)}` : ""}`;
   const section = sectionBySlug(post.section);
   const canEdit = Boolean(member && (member.email === post.author_email || member.role === "admin"));
   // Photos sit in a 2-up grid; with an odd count the first one runs full width so nothing is left hanging.
@@ -139,6 +153,10 @@ export default async function PostPage({ params }: Props) {
       </p>
       <h1 className="display mt-3 max-w-5xl text-[clamp(2.5rem,11.5vw,6.5rem)] sm:mt-4 md:text-[clamp(3.5rem,8vw,6.5rem)]">{post.title}</h1>
       {post.dek && <p className="mt-4 max-w-[55ch] text-xl leading-snug sm:mt-6 sm:text-2xl">{post.dek}</p>}
+      <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <ShareButton url={shareUrl} title={post.title} text={post.dek} />
+        {post.private ? <p className="text-sm text-dim">Private post: anyone you send this link to can read it.</p> : null}
+      </div>
       {canEdit && (
         <p className="mt-2">
           <Link href={`/posts/${post.slug}/edit`} className="mono tap -ml-2 text-maize underline underline-offset-4 hover:text-ink">
