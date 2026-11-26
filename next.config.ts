@@ -14,12 +14,13 @@ const securityHeaders = [
     value: [
       "default-src 'self'",
       // Next.js injects inline bootstrap scripts.
-      "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+      // Cloudflare Web Analytics (cookieless page counts) is injected by Cloudflare on the zone.
+      "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://static.cloudflareinsights.com",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://media.fucktheclubup.com https://*.googleusercontent.com https://*.mzstatic.com https://e-cdns-images.dzcdn.net https://cdn-images.dzcdn.net",
       "media-src 'self' blob: https://media.fucktheclubup.com",
       // Browser uploads go straight to R2.
-      "connect-src 'self' https://*.r2.cloudflarestorage.com",
+      "connect-src 'self' https://*.r2.cloudflarestorage.com https://cloudflareinsights.com",
       `frame-src ${embedHosts}`,
       "font-src 'self'",
       "object-src 'none'",

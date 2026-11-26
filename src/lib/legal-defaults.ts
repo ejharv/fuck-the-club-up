@@ -29,11 +29,11 @@ Photos are re-encoded in your browser before upload, which removes location and 
 - To write drafts: everyone's accounts of a night (nicknames only, never the party address) are sent to an AI model through Amazon Web Services (Bedrock) to draft the post. People who were there review every draft before an admin publishes anything.
 - To keep the site safe: bot checks, rate limits and takedowns.
 
-We don't sell your data, we don't run ads, and we don't use third-party analytics or tracking.
+We don't sell your data, we don't run ads, and we don't track you across sites. We use Cloudflare Web Analytics to count page visits: it doesn't use cookies and doesn't collect personal information.
 
 ## Who else handles it
 
-- **Cloudflare** hosts the site, stores the database and files, and runs the bot check (Turnstile).
+- **Cloudflare** hosts the site, stores the database and files, runs the bot check (Turnstile) and counts page visits (Web Analytics, no cookies).
 - **Google** handles sign-in for crew members.
 - **Amazon Web Services (Bedrock)** runs the AI model that writes drafts. Per AWS, prompts aren't used to train models.
 - **Amazon Web Services (SES)** sends the optional party emails.
