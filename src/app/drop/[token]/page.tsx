@@ -12,6 +12,7 @@ import { DropClient } from "./DropClient";
 import { StoryBody } from "@/components/StoryBody";
 import { PHOTO_RE, uploadShortId } from "@/lib/inline-media";
 import { InAppNotice } from "@/components/InAppNotice";
+import { postShareKey } from "@/lib/post-share";
 
 export const dynamic = "force-dynamic";
 /** The group-chat preview: the party invite image plus the night's name. */
@@ -71,7 +72,7 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
     night.album_open && allowed ? listAlbum(night.id) : Promise.resolve([]),
     latestDraft(night.id),
     DB.prepare("SELECT COUNT(*) AS n FROM night_accounts WHERE night_id = ?").bind(night.id).first<{ n: number }>(),
-    night.post_id ? DB.prepare("SELECT slug FROM posts WHERE id = ?").bind(night.post_id).first<{ slug: string }>() : null,
+    night.post_id ? DB.prepare("SELECT id, slug, private FROM posts WHERE id = ?").bind(night.post_id).first<{ id: string; slug: string; private: number }>() : null,
   ]);
 
   let review: { approvals: number; approvedByMe: boolean; notes: Array<{ nickname: string | null; body: string }> } | null = null;
@@ -262,7 +263,8 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
 
       {phase === "dropped" && post && (
         <Link
-          href={`/posts/${post.slug}`}
+          // A private post's link carries its share key, so this browser remembers it can read it.
+          href={`/posts/${post.slug}${post.private && allowed ? `?k=${await postShareKey(env.AUTH_SECRET, post.id)}` : ""}`}
           className="mt-8 flex min-h-16 items-center justify-between gap-4 rounded-md border-2 border-dashed border-maize p-5 text-lg hover:bg-night-2"
         >
           <span>The story is up.</span>

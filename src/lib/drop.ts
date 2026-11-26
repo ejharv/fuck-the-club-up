@@ -91,8 +91,26 @@ export async function finishDrop(env: CloudflareEnv, nightId: string): Promise<s
   return insert.id;
 }
 
+/**
+ * Photos the approved story places ([[photo:…]]) go in the post even if nobody tapped "keep" on
+ * them: otherwise the drop silently strips them out of the story.
+ */
+export async function keepPlacedPhotos(env: CloudflareEnv, nightId: string): Promise<void> {
+  const night = await env.DB.prepare("SELECT drop_fields FROM nights WHERE id = ?").bind(nightId).first<{ drop_fields: string | null }>();
+  if (!night?.drop_fields) return;
+  const body = (JSON.parse(night.drop_fields) as DropFields).body ?? "";
+  const placed = new Set([...body.matchAll(new RegExp(PHOTO_RE.source, "g"))].map((m) => m[1].toLowerCase()));
+  if (!placed.size) return;
+  const { results } = await env.DB.prepare("SELECT r2_key FROM night_uploads WHERE night_id = ? AND uploaded = 1 AND decision = 'pending'")
+    .bind(nightId)
+    .all<{ r2_key: string }>();
+  const keep = results.filter((u) => placed.has(uploadShortId(u.r2_key)));
+  if (keep.length) await env.DB.batch(keep.map((u) => env.DB.prepare("UPDATE night_uploads SET decision = 'keep' WHERE r2_key = ?").bind(u.r2_key)));
+}
+
 /** Runs a whole drop: batches through the self binding when it's there, inline otherwise. */
 export async function runDrop(env: CloudflareEnv, nightId: string): Promise<string | null> {
+  await keepPlacedPhotos(env, nightId);
   await env.DB.prepare("UPDATE nights SET status = 'dropping' WHERE id = ? AND status != 'dropped'").bind(nightId).run();
   const self = (env as unknown as { WORKER_SELF_REFERENCE?: Fetcher }).WORKER_SELF_REFERENCE;
   let useSelf = Boolean(self && (env.CRON_SECRET ?? "").length >= 16);

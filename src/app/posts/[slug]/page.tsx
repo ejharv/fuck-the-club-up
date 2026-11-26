@@ -16,7 +16,7 @@ import { sectionBySlug } from "@/lib/sections";
 import { spotifySearch } from "@/lib/tracks";
 import { placeAnchor } from "@/lib/venues";
 import { currentMember } from "@/lib/session";
-import { isPostShareKey, postShareKey } from "@/lib/post-share";
+import { canOpenWithShareKey, postShareKey } from "@/lib/post-share";
 import { requestOrigin } from "@/lib/origin";
 import { ShareButton } from "@/components/ShareButton";
 
@@ -32,7 +32,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   // Private write-ups don't leak their title or photos into link previews or search.
   if (post.private) {
     // A share link (?k=) gets the real title in its link preview; never indexed, never anywhere else.
-    if (!(await isPostShareKey(env.AUTH_SECRET, post.id, (await searchParams).k))) return { title: "A private night", robots: { index: false, follow: false } };
+    if (!(await canOpenWithShareKey(env.AUTH_SECRET, post.id, (await searchParams).k))) return { title: "A private night", robots: { index: false, follow: false } };
     return { title: post.title, description: post.dek ?? undefined, robots: { index: false, follow: false }, referrer: "no-referrer" };
   }
   return {
@@ -120,7 +120,7 @@ export default async function PostPage({ params, searchParams }: Props) {
   // Private write-ups: crew, people from that night, or anyone with a share link. Everyone else gets a plain 404.
   if (
     post.private &&
-    !(await isPostShareKey(env.AUTH_SECRET, post.id, (await searchParams).k)) &&
+    !(await canOpenWithShareKey(env.AUTH_SECRET, post.id, (await searchParams).k)) &&
     !(await canReadPrivatePost(post.id, Boolean(member), await deviceId()))
   )
     notFound();

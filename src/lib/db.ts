@@ -56,7 +56,7 @@ const LIST_COLUMNS = `id, slug, title, dek, section, night, night_of, damage, ri
 const FEED_ORDER = "ORDER BY COALESCE(night_of, substr(published_at, 1, 10)) DESC, published_at DESC";
 
 /** Who's looking, for listings that may include private write-ups they're allowed to read. */
-export type Viewer = { isMember: boolean; device: string | null };
+export type Viewer = { isMember: boolean; device: string | null; shareKeys?: string[] };
 
 /** Same rule as canReadPrivatePost, as SQL over `posts p`. Binds: isMember (0/1), device. */
 const CAN_READ_PRIVATE = `(?1 = 1 OR EXISTS (SELECT 1 FROM nights n WHERE n.post_id = p.id AND (
@@ -69,8 +69,18 @@ const CAN_READ_PRIVATE = `(?1 = 1 OR EXISTS (SELECT 1 FROM nights n WHERE n.post
  * is given: then private write-ups they can read (crew, people from that night) are included.
  */
 export async function listPosts({ section, limit = 60, viewer }: { section?: string; limit?: number; viewer?: Viewer } = {}): Promise<PostRow[]> {
-  const { DB } = await cf();
-  const visible = viewer ? `(p.private = 0 OR ${CAN_READ_PRIVATE})` : "p.private = 0";
+  const { DB, AUTH_SECRET } = await cf();
+  // Private posts this browser opened through a share link.
+  let shared: string[] = [];
+  if (viewer?.shareKeys?.length) {
+    const { postShareKey } = await import("./post-share");
+    const { results: priv } = await DB.prepare("SELECT id FROM posts WHERE private = 1").all<{ id: string }>();
+    const keys = new Set(viewer.shareKeys);
+    for (const { id } of priv) if (keys.has(await postShareKey(AUTH_SECRET, id))) shared.push(id);
+    shared = shared.filter((id) => /^[0-9a-f-]{36}$/.test(id));
+  }
+  const sharedSql = shared.length ? ` OR p.id IN (${shared.map((id) => `'${id}'`).join(",")})` : "";
+  const visible = viewer ? `(p.private = 0 OR ${CAN_READ_PRIVATE}${sharedSql})` : "p.private = 0";
   const where = section ? `${visible} AND p.section = ?3` : visible;
   const cols = LIST_COLUMNS.split(",").map((c) => c.trim()).map((c) => (c.startsWith("''") ? c : `p.${c}`)).join(", ");
   const { results } = await DB.prepare(`SELECT ${cols}, p.private FROM posts p WHERE ${where} ${FEED_ORDER.replace(/(night_of|published_at)/g, "p.$1")} LIMIT ?4`)
