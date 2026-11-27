@@ -5,6 +5,11 @@ import { useActionState, useEffect, useState } from "react";
 import { joinHostWaitlistFromParty, type WaitlistResult } from "@/app/host/actions";
 
 const DISMISS_KEY = "ftcu-host-waitlist";
+// Some in-app browsers and private modes throw on storage: never let that break the party page.
+const store = {
+  get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* not remembered, that's fine */ } },
+};
 
 /**
  * Shown on a party link once someone's in: "want to throw your own?". One tap if they already
@@ -14,9 +19,9 @@ export function HostWaitlistPrompt({ token, nickname, emailHint, line }: { token
   const [state, action, pending] = useActionState<WaitlistResult, FormData>(joinHostWaitlistFromParty, undefined);
   const [hidden, setHidden] = useState(true);
   const [typing, setTyping] = useState(!emailHint);
-  useEffect(() => setHidden(localStorage.getItem(DISMISS_KEY) === "no"), []);
+  useEffect(() => setHidden(store.get(DISMISS_KEY) === "no"), []);
   useEffect(() => {
-    if (state && "ok" in state) localStorage.setItem(DISMISS_KEY, "joined");
+    if (state && "ok" in state) store.set(DISMISS_KEY, "joined");
   }, [state]);
   if (hidden) return null;
 
@@ -75,7 +80,7 @@ export function HostWaitlistPrompt({ token, nickname, emailHint, line }: { token
         <button
           type="button"
           onClick={() => {
-            localStorage.setItem(DISMISS_KEY, "no");
+            store.set(DISMISS_KEY, "no");
             setHidden(true);
           }}
           className="tap -ml-2 underline underline-offset-4 hover:text-ink"

@@ -216,7 +216,8 @@ export default async function PostPage({ params, searchParams }: Props) {
                   );
                 })}
               </ol>
-              <Link href={`/playlists#${post.slug}`} className="mono tap mt-2 -ml-2 text-dim hover:text-maize">All playlists</Link>
+              {/* Private posts aren't on the playlists page, so don't link to a spot that isn't there. */}
+              <Link href={post.private ? "/playlists" : `/playlists#${post.slug}`} className="mono tap mt-2 -ml-2 text-dim hover:text-maize">All playlists</Link>
             </section>
           )}
         </div>

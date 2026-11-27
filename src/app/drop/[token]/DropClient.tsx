@@ -610,10 +610,11 @@ function GuestClaude({ token, text, onUse }: { token: string; text: string; onUs
 
 type UploadItem = { id: string; name: string; progress: number; done: boolean; error?: string };
 
-function Uploader({ token }: { token: string }) {
+function Uploader({ token, defaultName }: { token: string; defaultName: string }) {
   const router = useRouter();
   const [consent, setConsent] = useState(false);
-  const [nickname, setNickname] = useState("");
+  // Credit goes to the name they already gave (RSVP or story), unless they change it.
+  const [nickname, setNickname] = useState(defaultName);
   const [items, setItems] = useState<UploadItem[]>([]);
   const [inView, setInView] = useState(true);
   const [atFooter, setAtFooter] = useState(false);
@@ -918,9 +919,9 @@ function Account({ token, account, defaultName, count, photos }: { token: string
   );
 }
 
-function Review({ token, draft, body, wrote }: { token: string; draft: Draft; body: ReactNode; wrote: boolean }) {
+function Review({ token, draft, body, wrote, defaultName }: { token: string; draft: Draft; body: ReactNode; wrote: boolean; defaultName: string }) {
   const [note, setNote] = useState("");
-  const [nickname, setNickname] = useState("");
+  const [nickname, setNickname] = useState(defaultName);
   const noteAction = useAction();
   const approveAction = useAction();
   const facts = [
@@ -1154,7 +1155,7 @@ export function DropClient(props: {
   if (verified && canAct) jump.push(["#songs", "Songs"]);
   if (verified && canAct && phase !== "invite") jump.push(["#places", "Places"]);
   if (showAlbum) jump.push(["#album", "Album"]);
-  const review = showDraft ? <Review token={token} draft={props.draft!} body={props.draftBody} wrote={Boolean(props.account)} /> : null;
+  const review = showDraft ? <Review token={token} draft={props.draft!} body={props.draftBody} wrote={Boolean(props.account)} defaultName={props.account?.nickname ?? props.rsvp?.nickname ?? ""} /> : null;
   return (
     <>
       {canAct && !human && <Turnstile token={token} siteKey={props.siteKey} phase={phase} />}
@@ -1162,7 +1163,7 @@ export function DropClient(props: {
       {verified && phase === "invite" && <Rsvp token={token} current={props.rsvp} info={props.guestInfo} />}
       {/* On the night and after, the main thing to do (photos, then the draft and your story) comes first. */}
       {verified && phase !== "invite" && <JumpNav links={jump} />}
-      {verified && phase === "live" && <Uploader token={token} />}
+      {verified && phase === "live" && <Uploader token={token} defaultName={props.account?.nickname ?? props.rsvp?.nickname ?? ""} />}
       {showDraft && draftFirst && review}
       {showAccount && <Account token={token} account={props.account} defaultName={props.rsvp?.nickname ?? ""} count={props.accountCount} photos={props.storyPhotos} />}
       {showDraft && !draftFirst && review}

@@ -14,12 +14,13 @@ const WHY: Record<Phase, (app: string, browser: string) => string> = {
 };
 
 /** Shown only inside Snapchat/Instagram/etc.: the page works here, but a real browser remembers you. */
-export function InAppNotice({ phase = "invite" }: { phase?: Phase }) {
+export function InAppNotice({ phase = "invite", meUrl = null }: { phase?: Phase; meUrl?: string | null }) {
   const [env, setEnv] = useState<BrowserEnv | null>(null);
   const [hidden, setHidden] = useState(false);
   useEffect(() => setEnv(browserEnv()), []);
   if (!env?.inApp || hidden) return null;
-  const href = openOutHref(location.href.split("#")[0], env);
+  // With a personal link, the real browser opens signed in as this guest (RSVP, story and all).
+  const href = openOutHref(meUrl ? new URL(meUrl, location.href).href : location.href.split("#")[0], env);
   return (
     <div role="note" className="mb-6 rounded-md border border-maize bg-maize/10 p-4">
       <p className="font-bold">You opened this in {env.inApp}.</p>

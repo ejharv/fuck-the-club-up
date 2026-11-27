@@ -235,6 +235,8 @@ export async function deleteMedia(formData: FormData): Promise<void> {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM media WHERE id = ?").bind(mediaId),
     env.DB.prepare("UPDATE posts SET cover_key = NULL WHERE id = ? AND cover_key = ?").bind(post.id, row.r2_key),
+    // The night's original stays in the attendee album unless it's tossed too.
+    env.DB.prepare("UPDATE night_uploads SET decision = 'toss' WHERE copied_key = ?").bind(row.r2_key ?? ""),
   ]);
   if (row.r2_key) await env.MEDIA.delete(row.r2_key);
   if (takedownId) {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { closedResponse, dropContext, noStore } from "@/lib/drop-context";
-import { DEVICE_COOKIE, VERIFIED_COOKIE, rateLimited, signVerified, verifyTurnstile } from "@/lib/nights";
+import { DEVICE_COOKIE, VERIFIED_TTL_MS, verifiedCookieName, rateLimited, signVerified, verifyTurnstile } from "@/lib/nights";
 
 /** Turnstile once per session; sets an anonymous device id and a signed "verified" cookie. */
 export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
@@ -17,12 +17,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const res = NextResponse.json({ ok: true }, { headers: noStore });
   const secure = new URL(req.url).protocol === "https:";
   res.cookies.set(DEVICE_COOKIE, device, { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 60 * 60 * 24 * 365 });
-  res.cookies.set(VERIFIED_COOKIE, await signVerified(ctx.env.AUTH_SECRET, ctx.night.id, device), {
+  res.cookies.set(verifiedCookieName(ctx.night.id), await signVerified(ctx.env.AUTH_SECRET, ctx.night.id, device), {
     httpOnly: true,
     sameSite: "lax",
     secure,
     path: "/",
-    maxAge: 60 * 60 * 12,
+    maxAge: VERIFIED_TTL_MS / 1000,
   });
   return res;
 }

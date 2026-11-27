@@ -134,7 +134,10 @@ export async function listAlbum(nightId: string): Promise<NightUpload[]> {
 
 export const DEVICE_COOKIE = "ftcu_device";
 export const VERIFIED_COOKIE = "ftcu_ok";
-const VERIFIED_TTL_MS = 12 * 3600 * 1000;
+/** One "passed the bot check" cookie per night, so verifying for one party never signs you out of another. */
+export const verifiedCookieName = (nightId: string) => `${VERIFIED_COOKIE}_${nightId.replace(/[^0-9a-f]/gi, "").slice(0, 12)}`;
+// A week: RSVP days ahead and the link still knows you on the night.
+export const VERIFIED_TTL_MS = 7 * 24 * 3600 * 1000;
 
 export async function deviceId(): Promise<string | null> {
   const v = (await cookies()).get(DEVICE_COOKIE)?.value;
@@ -149,7 +152,9 @@ export async function signVerified(secret: string, nightId: string, device: stri
 /** True when this device passed Turnstile for this night recently. */
 export async function isVerified(secret: string, nightId: string, device: string | null): Promise<boolean> {
   if (!device) return false;
-  const raw = (await cookies()).get(VERIFIED_COOKIE)?.value ?? "";
+  const jar = await cookies();
+  // The old shared cookie still counts until it expires.
+  const raw = jar.get(verifiedCookieName(nightId))?.value ?? jar.get(VERIFIED_COOKIE)?.value ?? "";
   const [exp, sig] = raw.split(".");
   if (!exp || !sig || Number(exp) < Date.now()) return false;
   return safeEqual(sig, await hmacHex(secret, `${nightId}.${device}.${exp}`));

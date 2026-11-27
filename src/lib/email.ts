@@ -82,7 +82,6 @@ export async function guestEmail(
   n: { id: string; name: string; opens_at: string; closes_at?: string; location_text: string | null },
   token: string,
   device: string,
-  postSlug?: string | null,
 ) {
   const link = `${SITE_URL}/drop/${token}/me/${await mePass(env.AUTH_SECRET, n.id, device)}`;
   const unsubscribeUrl = `${SITE_URL}/api/email/unsubscribe?t=${encodeURIComponent(await unsubToken(env.AUTH_SECRET, n.id, device))}`;
@@ -126,7 +125,8 @@ export async function guestEmail(
       subject: `It's up: ${name}`,
       lines: ["The night report is live. Thanks for being there.", "This is the last email about this night. We've deleted your address."],
       button: "Read it",
-      url: postSlug ? `${SITE_URL}/posts/${postSlug}` : link,
+      // The personal link signs them in and the party link then opens the post with its album (private posts too).
+      url: link,
     },
   };
   const live = new Date(n.opens_at) <= new Date();
@@ -154,11 +154,10 @@ export async function sendGuestEmail(
   kind: EmailKind,
   row: { email_enc: string; device_id: string },
   n: { id: string; name: string; opens_at: string; closes_at?: string; location_text: string | null; token_enc: string | null },
-  postSlug?: string | null,
 ): Promise<boolean> {
   const to = await openEmail(env.AUTH_SECRET, row.email_enc);
   const token = await decryptText(env.AUTH_SECRET, n.token_enc);
   if (!to || !token) return false;
-  const m = await guestEmail(env, kind, n, token, row.device_id, postSlug);
+  const m = await guestEmail(env, kind, n, token, row.device_id);
   return sendEmail(env, { to, ...m });
 }

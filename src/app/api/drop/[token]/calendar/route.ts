@@ -7,7 +7,8 @@ const stamp = (iso: string) => iso.replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 export async function GET(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const token = (await params).token;
   const ctx = await dropContext(token);
-  if (!ctx) return closedResponse();
+  // Private nights: the place and plan are only for people a host let in (same as the page).
+  if (!ctx || (ctx.night.private_invite && !ctx.allowed)) return closedResponse();
   const n = ctx.night;
   const end = new Date(new Date(n.opens_at).getTime() + 5 * 3600 * 1000).toISOString();
   const url = new URL(`/drop/${token}`, req.url).toString();

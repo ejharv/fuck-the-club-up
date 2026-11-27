@@ -157,7 +157,9 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
   const spotsLeft = night.capacity === null ? null : Math.max(0, night.capacity - headcount);
 
   const lede = asking
-    ? "This is a private night. Ask to come, and once a host lets you in you'll see the details, who's coming and everything else."
+    ? phase === "dropped"
+      ? "The write-up is up, but this browser isn't on the list for this private night. Open your personal link (it's in your email and calendar invite), or ask a host to send it."
+      : "This is a private night. Ask to come, and once a host lets you in you'll see the details, who's coming and everything else."
     : phase === "invite"
       ? "This is the party link. RSVP now; once the night starts, this same link takes the photos."
       : phase === "live"
@@ -214,7 +216,7 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
 
   return (
     <article className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-10">
-      <InAppNotice phase={phase} />
+      <InAppNotice phase={phase} meUrl={me?.path ?? null} />
       <p className="mono text-pink">
         {phase === "invite" ? "You're invited" : phase === "live" ? "It's happening" : phase === "after" ? "The morning after" : "It dropped"}
       </p>
@@ -258,12 +260,14 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
         </section>
       )}
 
-      {phase === "invite" && !asking && (
+      {(phase === "invite" || (phase === "live" && (night.location_text || night.dress_code))) && !asking && (
         <dl className="mt-6 grid min-w-0 gap-3 rounded-md border-2 border-dashed border-maize p-4 sm:grid-cols-2 sm:gap-4 sm:p-5">
-          <div>
-            <dt className="mono text-maize">When</dt>
-            <dd className="mt-0.5 text-lg leading-snug">{timeFmt(night.opens_at)}</dd>
-          </div>
+          {phase === "invite" && (
+            <div>
+              <dt className="mono text-maize">When</dt>
+              <dd className="mt-0.5 text-lg leading-snug">{timeFmt(night.opens_at)}</dd>
+            </div>
+          )}
           {night.location_text && (
             <div>
               <dt className="mono text-maize">Where</dt>
@@ -286,7 +290,7 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
         </p>
       )}
 
-      {phase === "dropped" && post && (
+      {phase === "dropped" && post && !(asking && post.private) && (
         <Link
           // A private post's link carries its share key, so this browser remembers it can read it.
           href={`/posts/${post.slug}${post.private && allowed ? `?k=${await postShareKey(env.AUTH_SECRET, post.id)}` : ""}`}
@@ -299,7 +303,7 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
 
       {client}
 
-      {phase === "invite" && !asking && (
+      {(phase === "invite" || phase === "live") && !asking && (
         <section className="mt-10 space-y-6">
           <div>
             <h2 className="mono text-maize">

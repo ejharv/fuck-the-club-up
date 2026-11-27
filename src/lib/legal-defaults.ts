@@ -49,7 +49,7 @@ Published posts, and the photos, videos and audio an admin chose to include, are
 
 - Published posts stay up until they're edited or deleted.
 - A night's shared album and the accounts stay until an admin deletes that night.
-- The device cookie lasts up to a year, and the bot-check cookie lasts up to 12 hours.
+- The device cookie lasts up to a year, and the bot-check cookie (one per night) lasts up to a week.
 - Crew sign-in sessions last up to 30 days.
 
 ## Your choices

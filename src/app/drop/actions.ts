@@ -211,6 +211,9 @@ export async function saveAccount(token: string, nickname: string, body: string)
   if (phase === "invite") return { error: "Stories open when the party starts." };
   if (!isReviewable(ctx.night)) return { error: "This night already dropped." };
   const name = nick(nickname);
+  if (typeof body === "string" && body.trim().length > LIMITS.accountChars) {
+    return { error: `That's over ${LIMITS.accountChars.toLocaleString("en-US")} characters. Trim it a bit and it'll save.` };
+  }
   const text = clean(body, LIMITS.accountChars);
   if (!name) return { error: "Pick a nickname. It's the only name that shows up." };
   if (!text || text.length < 20) return { error: "Give us a little more than that. What actually happened?" };

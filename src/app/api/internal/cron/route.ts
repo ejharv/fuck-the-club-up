@@ -71,7 +71,7 @@ async function sendDueEmails(env: CloudflareEnv): Promise<number> {
     if (sent >= 40) break;
     const { results } = await env.DB.prepare(q).bind(...binds).all<DueRow>();
     for (const r of results.slice(0, 40 - sent)) {
-      const ok = await sendGuestEmail(env, kind, r, { id: r.night_id, name: r.name, opens_at: r.opens_at, closes_at: r.closes_at, location_text: r.location_text, token_enc: r.token_enc }, r.slug).catch(() => false);
+      const ok = await sendGuestEmail(env, kind, r, { id: r.night_id, name: r.name, opens_at: r.opens_at, closes_at: r.closes_at, location_text: r.location_text, token_enc: r.token_enc }).catch(() => false);
       sent += ok ? 1 : 0;
       // Mark even on failure so a bad address can't retry forever; the drop email always ends in deletion.
       const mark =
