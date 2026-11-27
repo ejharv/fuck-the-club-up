@@ -14,6 +14,7 @@ import { useFormDraft } from "@/lib/use-form-draft";
 import { DraftRestore, DraftSavedNote } from "@/components/DraftRestore";
 import { songsFromLines, songsToLines, type Song } from "@/lib/tracks";
 import type { Venue } from "@/lib/venues";
+import { KeepForm } from "@/components/KeepForm";
 import {
   addAdminNote,
   bulkDecision,
@@ -169,7 +170,9 @@ function LinkPanel({ nightId, freshLink, night, invite }: { nightId: string; fre
               )}
             </div>
             <p className="mt-3 text-sm text-dim">
-              Anyone with the link can also see this night&apos;s shared album. If the link goes really wide, hide the album below.
+              {night.status === "dropped"
+                ? "Since the drop, this link opens the post, with the album at the bottom for people from the night. If the link went wide, hide the album or regenerate the link below."
+                : "Anyone with the link can also see this night's shared album. If the link goes really wide, hide the album below."}
             </p>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -178,7 +181,7 @@ function LinkPanel({ nightId, freshLink, night, invite }: { nightId: string; fre
       ) : (
         <p className="text-dim">This night was made before links could be shown again. Make a new one below; the old one stops working.</p>
       )}
-      <InviteEditor nightId={nightId} invite={invite} />
+      {night.status !== "dropped" && <InviteEditor nightId={nightId} invite={invite} />}
       <InviteCard nightId={nightId} name={invite.name} opensAt={invite.opensAt} mediaUrl={invite.mediaUrl} mediaKind={invite.mediaKind} storedSig={invite.ogSig} />
       <dl className="mt-5 grid grid-cols-2 gap-3 rounded bg-night-2 p-3 text-sm sm:grid-cols-3">
         <div><dt className="mono text-maize">Party starts</dt><dd>{timeFmt(night.opensAt)}</dd></div>
@@ -208,14 +211,18 @@ function LinkPanel({ nightId, freshLink, night, invite }: { nightId: string; fre
   );
 }
 
-function UploadsPanel({ nightId, uploads }: { nightId: string; uploads: Upload[] }) {
+function UploadsPanel({ nightId, uploads, dropped = false }: { nightId: string; uploads: Upload[]; dropped?: boolean }) {
   const { pending, error, run } = useRun();
   const kept = uploads.filter((u) => u.decision === "keep").length;
   const tossed = uploads.filter((u) => u.decision === "toss").length;
   const undecided = uploads.length - kept - tossed;
   return (
     <Panel id="photos" step={4} title="Photos and videos" meta={uploads.length ? `${kept} kept · ${tossed} tossed · ${undecided} to decide` : "None yet"}>
-      <p className="text-dim">Keep what goes in the post. Tossed files stay in the shared album; Delete removes a file everywhere.</p>
+      <p className="text-dim">
+        {dropped
+          ? "The post is up. Toss hides a file from the album at the bottom of the post; Delete removes it everywhere. To take one out of the post itself, edit the post."
+          : "Keep what goes in the post. Tossed files stay in the shared album; Delete removes a file everywhere."}
+      </p>
       {uploads.length > 0 && (
         <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:gap-3">
           <button type="button" disabled={pending} onClick={() => run(() => bulkDecision(nightId, uploads.map((u) => u.r2_key), "keep"))} className={btnGhost}>Keep all</button>
@@ -455,7 +462,7 @@ function PrivacyPanel({ nightId, privacy }: { nightId: string; privacy: { privat
         <span>
           <strong>Write-up stays private</strong>
           <span className="block text-sm text-dim">
-            {post ? "On: the post stays off the public site; crew and people from the night can read it." : "Off: the post goes on the public site like any night report."}
+            {post ? "On: the post stays off the public feed. Crew, people from the night, and anyone they share it with can read it. Its places still show on Places." : "Off: the post goes on the public site like any night report."}
             {privacy.dropped ? " This changes the post that's already up." : ""}
           </span>
         </span>
@@ -705,7 +712,7 @@ function DraftPanel({
       <ErrorLine error={genError} />
 
       {editing ? (
-        <form ref={editForm} action={saveEdit} className="mt-6 space-y-4">
+        <KeepForm ref={editForm} action={saveEdit} className="mt-6 space-y-4">
           {local.pending && <DraftRestore savedAt={local.pending.savedAt} onRestore={local.restore} onDiscard={local.discard} />}
           <DraftSavedNote savedAt={local.savedAt} />
           <div>
@@ -757,7 +764,7 @@ function DraftPanel({
           <div className="sticky bottom-0 -mx-4 border-t border-line bg-night/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
             <button disabled={pending} className={`${btnMaize} w-full sm:w-auto`}>{pending ? "Saving…" : "Save as new version"}</button>
           </div>
-        </form>
+        </KeepForm>
       ) : draft ? (
         <div className="mt-6 min-w-0 rounded-md bg-night-2 p-4 [overflow-wrap:anywhere] sm:p-8">
           <h3 className="display text-[clamp(1.8rem,5vw,3rem)]">{draft.title}</h3>
@@ -825,6 +832,7 @@ function PublishPanel({ nightId, draft, status, dropAt, kept, approvals, account
     consent: form.get("consent") === "yes",
   });
   const allApproved = accountCount > 0 && approvals >= accountCount;
+  const scheduled = Boolean(dropAt) && status !== "dropped" && status !== "dropping";
 
   return (
     <Panel
@@ -832,15 +840,16 @@ function PublishPanel({ nightId, draft, status, dropAt, kept, approvals, account
       step={7}
       title="Drop it"
       tone="maize"
-      meta={status === "reviewing" && dropAt ? `Scheduled ${timeFmt(dropAt)}` : `Version ${draft.version} · ${kept} ${kept === 1 ? "file" : "files"} · ${allApproved ? "all approved" : `${approvals} of ${accountCount} approved`}`}
+      meta={scheduled && dropAt ? `Scheduled ${timeFmt(dropAt)}` : `Version ${draft.version} · ${kept} ${kept === 1 ? "file" : "files"} · ${allApproved ? "all approved" : `${approvals} of ${accountCount} approved`}`}
     >
-      {status === "reviewing" && dropAt ? (
+      {scheduled && dropAt ? (
         <div>
           <p className="text-lg">Scheduled to drop {timeFmt(dropAt)}.</p>
+          <p className="mt-1 text-sm text-dim">It publishes whatever the latest version of the draft, the places and the songs are at that time, so you can keep editing until then.</p>
           <button type="button" disabled={pending} onClick={() => run(() => cancelSchedule(nightId))} className={`${btnGhost} mt-3`}>Cancel the schedule</button>
         </div>
       ) : (
-        <form
+        <KeepForm
           action={(form) => {
             const intent = String(form.get("intent"));
             if (intent === "now" && !allApproved && !confirm(`Only ${approvals} of ${accountCount} approved version ${draft.version}. Drop anyway?`)) return;
@@ -866,7 +875,7 @@ function PublishPanel({ nightId, draft, status, dropAt, kept, approvals, account
               <button name="intent" value="later" disabled={pending || !when} className={btnMaizeOutline}>Schedule drop</button>
             </div>
           </div>
-        </form>
+        </KeepForm>
       )}
       <ErrorLine error={error} />
     </Panel>
@@ -903,7 +912,7 @@ export function NightAdmin(props: {
   const approvals = props.review.approvals;
   const guestHeadcount = props.rsvps.filter((g) => g.approved && g.answer === "going" && !g.waitlisted).length;
   const steps: Step[] = [
-    ...(!dropped ? [{ id: "link", n: 1, label: "Link", done: night.phase !== "invite" && night.phase !== "live" }] : []),
+    { id: "link", n: 1, label: "Link", done: night.phase !== "invite" && night.phase !== "live" },
     { id: "guests", n: 2, label: "Guests", value: String(guestHeadcount), done: guestHeadcount > 0 },
     { id: "accounts", n: 3, label: "Stories", value: String(accountCount), done: accountCount > 0 },
     { id: "photos", n: 4, label: "Photos", value: props.uploads.length ? `${kept}/${props.uploads.length}` : "0", done: props.uploads.length > 0 && undecided === 0 },
@@ -913,7 +922,7 @@ export function NightAdmin(props: {
           { id: "draft", n: 6, label: "Draft", value: props.draft ? `v${props.draft.version} · ${approvals}/${accountCount} ok` : undefined, done: !!props.draft && accountCount > 0 && approvals >= accountCount },
         ]
       : []),
-    ...(!dropped && props.draft ? [{ id: "drop", n: 7, label: night.status === "reviewing" ? "Scheduled" : "Drop" }] : []),
+    ...(!dropped && props.draft ? [{ id: "drop", n: 7, label: night.dropAt && night.status !== "dropping" ? "Scheduled" : "Drop" }] : []),
   ];
   // The one step that needs attention next.
   const next = dropped
@@ -934,7 +943,7 @@ export function NightAdmin(props: {
     ? "Dropped"
     : stuck
       ? "Drop stopped partway"
-      : night.status === "reviewing"
+      : night.dropAt && night.status !== "dropping"
         ? `Drop scheduled for ${night.dropAt ? timeFmt(night.dropAt) : "later"}`
         : { invite: "Invite is out", live: "Live: collecting photos and stories", after: "Ready to review", dropped: "Dropped" }[night.phase];
 
@@ -947,12 +956,13 @@ export function NightAdmin(props: {
           The last drop stopped partway. Use <strong>Drop now</strong> below to finish it; files already copied won&apos;t be copied twice. The cron will also retry within 15 minutes.
         </p>
       )}
-      {!dropped && <LinkPanel nightId={night.id} freshLink={props.freshLink} night={night} invite={props.invite} />}
+      {/* Stays after the drop: the link still leads to the post and its album, so it can be hidden or replaced. */}
+      <LinkPanel nightId={night.id} freshLink={props.freshLink} night={night} invite={props.invite} />
       <PrivacyPanel nightId={night.id} privacy={props.privacy} />
       <HostsPanel nightId={night.id} hosts={props.hosts} isAdmin={props.isAdmin} me={props.me} />
       {!dropped && <GuestsPanel nightId={night.id} rsvps={props.rsvps} limits={props.guestLimits} />}
       <AccountsPanel nightId={night.id} accounts={props.accounts} rsvps={props.rsvps} />
-      <UploadsPanel nightId={night.id} uploads={props.uploads} />
+      <UploadsPanel nightId={night.id} uploads={props.uploads} dropped={dropped} />
       {!dropped && props.guestPlaces.length > 0 && <GuestPlacesPanel nightId={night.id} places={props.guestPlaces} />}
       {!dropped && <VenuesPanel nightId={night.id} venues={props.venues} />}
       {!dropped && props.guestSongs.length > 0 && <GuestSongsPanel nightId={night.id} songs={props.guestSongs} />}

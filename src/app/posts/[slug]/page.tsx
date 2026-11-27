@@ -15,10 +15,12 @@ import { postSongs, postVenues } from "@/lib/collections";
 import { sectionBySlug } from "@/lib/sections";
 import { spotifySearch } from "@/lib/tracks";
 import { placeAnchor } from "@/lib/venues";
-import { currentMember } from "@/lib/session";
+import { currentMember, signedInEmail } from "@/lib/session";
+import { canEditPost, hostsPostNight } from "@/lib/hosting";
 import { canOpenWithShareKey, postShareKey } from "@/lib/post-share";
 import { requestOrigin } from "@/lib/origin";
 import { ShareButton } from "@/components/ShareButton";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { SaveToPhotos } from "@/components/SaveToPhotos";
 import { albumForPost, isPostAttendee } from "@/lib/post-album";
 
@@ -49,7 +51,7 @@ function RemoveMedia({ id }: { id: string }) {
   return (
     <form action={deleteMedia}>
       <input type="hidden" name="mediaId" value={id} />
-      <button className="mono tap -ml-2 text-dim underline underline-offset-4 hover:text-pink">Remove this</button>
+      <ConfirmSubmit message="Remove this from the post? It can't be undone." className="mono tap -ml-2 text-dim underline underline-offset-4 hover:text-pink">Remove this</ConfirmSubmit>
     </form>
   );
 }
@@ -123,14 +125,16 @@ export default async function PostPage({ params, searchParams }: Props) {
   if (
     post.private &&
     !(await canOpenWithShareKey(env.AUTH_SECRET, post.id, (await searchParams).k)) &&
-    !(await canReadPrivatePost(post.id, Boolean(member), device))
+    !(await canReadPrivatePost(post.id, Boolean(member), device)) &&
+    // The night's hosts, crew or not, can always read their own night's post.
+    !(await hostsPostNight(await signedInEmail(), post.id))
   )
     notFound();
   // The night's full album sits at the bottom for people who were there, not for people who were just sent the post.
   const album = (await isPostAttendee(env, post.id, Boolean(member), device)) ? await albumForPost(env, post.id) : null;
   const shareUrl = `${await requestOrigin()}/posts/${post.slug}${post.private ? `?k=${await postShareKey(env.AUTH_SECRET, post.id)}` : ""}`;
   const section = sectionBySlug(post.section);
-  const canEdit = Boolean(member && (member.email === post.author_email || member.role === "admin"));
+  const canEdit = await canEditPost(member, post);
   // Photos sit in a 2-up grid; with an odd count the first one runs full width so nothing is left hanging.
   // Photos placed in the story render inline; the gallery shows the rest.
   const placed = new Set([...post.body.matchAll(new RegExp(MEDIA_RE.source, "g"))].map((m) => m[1].toLowerCase()));
@@ -269,10 +273,12 @@ export default async function PostPage({ params, searchParams }: Props) {
         . No questions asked.
       </p>
 
-      {canEdit && (
+      {member && (member.role === "admin" || member.email === post.author_email) && (
         <form action={deletePost} className="mt-4">
           <input type="hidden" name="id" value={post.id} />
-          <button className="min-h-11 text-sm text-dim underline underline-offset-4 hover:text-pink">Delete this post and its uploads</button>
+          <ConfirmSubmit message="Delete this post and its uploads for good? It can't be undone." className="min-h-11 text-sm text-dim underline underline-offset-4 hover:text-pink">
+            Delete this post and its uploads
+          </ConfirmSubmit>
         </form>
       )}
     </article>

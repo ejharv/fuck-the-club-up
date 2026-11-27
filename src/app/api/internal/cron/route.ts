@@ -19,8 +19,8 @@ export async function POST(req: Request) {
 
   const { results } = await env.DB.prepare(
     `SELECT n.id FROM nights n
-      WHERE n.status IN ('reviewing', 'dropping') AND n.drop_at IS NOT NULL AND n.drop_at <= ? AND n.drop_fields IS NOT NULL
-        AND EXISTS (SELECT 1 FROM night_uploads u WHERE u.night_id = n.id AND u.decision = 'keep' AND u.uploaded = 1)
+      WHERE n.status IN ('collecting', 'closed', 'reviewing', 'dropping') AND n.post_id IS NULL
+        AND n.drop_at IS NOT NULL AND n.drop_at <= ? AND n.drop_fields IS NOT NULL
       LIMIT 3`,
   )
     .bind(now)

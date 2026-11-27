@@ -41,8 +41,8 @@ export default async function NightsPage() {
         <span className="mono col-start-1 text-maize">{formatDay(n.night_of)}</span>
         <span className="display col-start-1 min-w-0 text-2xl sm:col-start-2 sm:row-start-1">{n.name}</span>
         <span className="col-start-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-dim sm:col-start-3 sm:row-start-1">
-          <span className={`mono rounded border px-1.5 py-0.5 ${phaseOf(n) === "after" && n.status !== "reviewing" ? "border-maize text-maize" : phaseOf(n) === "live" ? "border-pink text-pink" : "border-line text-dim"}`}>
-            {n.status === "reviewing" ? "Drop scheduled" : phaseLabel[phaseOf(n)]}
+          <span className={`mono rounded border px-1.5 py-0.5 ${phaseOf(n) === "after" && !n.drop_at ? "border-maize text-maize" : phaseOf(n) === "live" ? "border-pink text-pink" : "border-line text-dim"}`}>
+            {n.drop_at && n.status !== "dropping" ? "Drop scheduled" : phaseLabel[phaseOf(n)]}
           </span>
           <span>{n.going} going · {n.files} files · {n.accounts} {n.accounts === 1 ? "story" : "stories"}</span>
         </span>

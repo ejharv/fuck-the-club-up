@@ -47,6 +47,7 @@ function guestLimits(capacityRaw: unknown): { capacity: number | null; maxPlusOn
 
 export async function createNight(_prev: AdminResult, form: FormData): Promise<AdminResult> {
   try {
+    if (form.get("mediaUploading")) return { error: "Your invite photo or video is still uploading. Give it a few seconds, then create the night." };
     // Any crew member can start a night (they become its host); crew get a cap on upcoming nights.
     const admin = await requireMember();
     const env = await cf();
@@ -598,12 +599,11 @@ export async function scheduleDrop(nightId: string, input: PostFieldsInput, drop
     const at = detroitToIso(dropAtLocal);
     if (!at || new Date(at) <= new Date()) return { error: "Pick a drop time in the future." };
     const { env, night, drop } = r;
-    const kept = await env.DB.prepare("SELECT COUNT(*) AS n FROM night_uploads WHERE night_id = ? AND decision = 'keep' AND uploaded = 1")
-      .bind(night.id)
-      .first<{ n: number }>();
-    if (!kept?.n) return { error: "Keep at least one photo or video before scheduling, or use Drop now." };
-    await env.DB.prepare("UPDATE nights SET status = 'reviewing', drop_at = ?, drop_fields = ? WHERE id = ?")
-      .bind(at, JSON.stringify(drop), night.id)
+    // Photos and stories stay open until their own close time; the cron closes them and drops on schedule.
+    await env.DB.prepare(
+      "UPDATE nights SET status = CASE WHEN status = 'collecting' AND closes_at > ? THEN 'collecting' ELSE 'reviewing' END, drop_at = ?, drop_fields = ? WHERE id = ?",
+    )
+      .bind(new Date().toISOString(), at, JSON.stringify(drop), night.id)
       .run();
     revalidatePath(`/nights/${night.id}`);
     return { ok: true };
@@ -615,7 +615,9 @@ export async function scheduleDrop(nightId: string, input: PostFieldsInput, drop
 export async function cancelSchedule(nightId: string): Promise<AdminResult> {
   try {
     const { env, night } = await adminNight(nightId);
-    await env.DB.prepare("UPDATE nights SET status = CASE WHEN closes_at > ? THEN 'collecting' ELSE 'closed' END, drop_at = NULL WHERE id = ? AND status = 'reviewing'")
+    await env.DB.prepare(
+      "UPDATE nights SET status = CASE WHEN status = 'reviewing' THEN (CASE WHEN closes_at > ? THEN 'collecting' ELSE 'closed' END) ELSE status END, drop_at = NULL WHERE id = ? AND status IN ('reviewing', 'collecting', 'closed')",
+    )
       .bind(new Date().toISOString(), night.id)
       .run();
     revalidatePath(`/nights/${night.id}`);

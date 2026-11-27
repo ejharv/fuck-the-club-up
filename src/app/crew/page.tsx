@@ -5,6 +5,7 @@ import { listMembers } from "@/lib/db";
 import { currentMember } from "@/lib/session";
 import { AddMemberForm } from "./AddMemberForm";
 import { InviteForm } from "./InviteForm";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { revokeInvite } from "./invite-actions";
 import { cf } from "@/lib/env";
 import type { CrewInvite } from "@/lib/invites";
@@ -51,7 +52,7 @@ export default async function CrewPage() {
                 </span>
                 <form action={revokeInvite} className="ml-auto">
                   <input type="hidden" name="id" value={i.id} />
-                  <button className="inline-flex min-h-11 items-center px-2 text-dim underline underline-offset-4 hover:text-pink">Revoke</button>
+                  <ConfirmSubmit message="Revoke this invite? The link stops working." className="inline-flex min-h-11 items-center px-2 text-dim underline underline-offset-4 hover:text-pink">Revoke</ConfirmSubmit>
                 </form>
               </li>
             ))}
@@ -83,7 +84,7 @@ export default async function CrewPage() {
             {m.email !== me.email && (
               <form action={removeMember} className="shrink-0">
                 <input type="hidden" name="email" value={m.email} />
-                <button className="-mr-2 inline-flex min-h-11 items-center px-2 text-sm text-dim underline underline-offset-4 hover:text-pink">Remove</button>
+                <ConfirmSubmit message={`Remove ${m.name ?? m.email} from the crew? They lose access right away, including the nights they host.`} className="-mr-2 inline-flex min-h-11 items-center px-2 text-sm text-dim underline underline-offset-4 hover:text-pink">Remove</ConfirmSubmit>
               </form>
             )}
           </li>

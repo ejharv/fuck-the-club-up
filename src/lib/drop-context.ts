@@ -9,9 +9,9 @@ export const closedResponse = () => NextResponse.json({ error: "This link's clos
 export async function dropContext(token: string) {
   const env = await cf();
   const night = await nightByToken(token);
-  // The link dies when it's regenerated (old hash gone) or when the admin closes
-  // the album on a night that's no longer taking uploads or notes.
-  if (!night || (!night.album_open && (night.status === "dropped" || night.status === "closed"))) return null;
+  // The link dies when it's regenerated (old hash gone). Hiding the album never shuts guests out of
+  // reviewing the draft; on a dropped night the party page sends people to the post instead.
+  if (!night || (!night.album_open && night.status === "dropped")) return null;
   const device = await deviceId();
   const verified = await isVerified(env.AUTH_SECRET, night.id, device);
   // Private nights: only devices a host approved get past the invite.

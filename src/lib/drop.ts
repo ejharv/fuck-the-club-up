@@ -1,9 +1,9 @@
 import "server-only";
 import { MEDIA_RE, PHOTO_RE, cleanMarkers, uploadShortId } from "./inline-media";
 import { collectionStatements } from "./collections";
-import { insertPostStatements, type MediaInsert, type PostFields } from "./post-fields";
-import type { Song } from "./tracks";
-import type { Venue } from "./venues";
+import { insertPostStatements, validatePostFields, type MediaInsert, type PostFields } from "./post-fields";
+import { cleanSongs, type Song } from "./tracks";
+import { parseVenueJson, type Venue } from "./venues";
 import { ALLOWED_TYPES } from "./media-rules";
 
 /**
@@ -108,8 +108,50 @@ export async function keepPlacedPhotos(env: CloudflareEnv, nightId: string): Pro
   if (keep.length) await env.DB.batch(keep.map((u) => env.DB.prepare("UPDATE night_uploads SET decision = 'keep' WHERE r2_key = ?").bind(u.r2_key)));
 }
 
+/**
+ * A drop publishes what the night looks like when it runs, not when it was scheduled: the latest
+ * draft, the night's places and every song (draft + guests). The author stays who pressed the button.
+ * If the latest draft isn't publishable (e.g. a field went missing), the scheduled snapshot stands.
+ */
+export async function refreshDropFields(env: CloudflareEnv, nightId: string): Promise<void> {
+  const night = await env.DB.prepare("SELECT night_of, venues, drop_fields, post_id FROM nights WHERE id = ?")
+    .bind(nightId)
+    .first<{ night_of: string; venues: string | null; drop_fields: string | null; post_id: string | null }>();
+  if (!night?.drop_fields || night.post_id) return;
+  const draft = await env.DB.prepare(
+    "SELECT title, dek, night_label, damage, ride_home, body, songs FROM night_drafts WHERE night_id = ? ORDER BY version DESC LIMIT 1",
+  )
+    .bind(nightId)
+    .first<{ title: string; dek: string | null; night_label: string | null; damage: string | null; ride_home: string | null; body: string; songs: string | null }>();
+  if (!draft) return;
+  const old = JSON.parse(night.drop_fields) as DropFields;
+  const fields = validatePostFields({
+    title: draft.title,
+    dek: draft.dek ?? "",
+    section: old.section,
+    night: draft.night_label ?? "",
+    nightOf: night.night_of,
+    damage: draft.damage ?? "",
+    rideHome: draft.ride_home ?? "",
+    body: draft.body,
+    consent: true, // given when the drop was scheduled
+  });
+  if ("error" in fields) return;
+  let songs: Song[] = [];
+  try {
+    songs = cleanSongs(JSON.parse(draft.songs ?? "[]"));
+  } catch {
+    songs = [];
+  }
+  const guest = await env.DB.prepare("SELECT title, artist FROM night_songs WHERE night_id = ? ORDER BY created_at").bind(nightId).all<{ title: string; artist: string | null }>();
+  songs = cleanSongs([...songs, ...guest.results]);
+  const drop: DropFields = { ...fields, authorEmail: old.authorEmail, venues: parseVenueJson(night.venues), songs };
+  await env.DB.prepare("UPDATE nights SET drop_fields = ? WHERE id = ? AND post_id IS NULL").bind(JSON.stringify(drop), nightId).run();
+}
+
 /** Runs a whole drop: batches through the self binding when it's there, inline otherwise. */
 export async function runDrop(env: CloudflareEnv, nightId: string): Promise<string | null> {
+  await refreshDropFields(env, nightId);
   await keepPlacedPhotos(env, nightId);
   await env.DB.prepare("UPDATE nights SET status = 'dropping' WHERE id = ? AND status != 'dropped'").bind(nightId).run();
   const self = (env as unknown as { WORKER_SELF_REFERENCE?: Fetcher }).WORKER_SELF_REFERENCE;

@@ -5,6 +5,7 @@ import { decryptText } from "@/lib/crypto";
 import { cf } from "@/lib/env";
 import { currentMember } from "@/lib/session";
 import { CopyEmails } from "./CopyEmails";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Host waitlist", robots: { index: false } };
@@ -45,7 +46,7 @@ export default async function WaitlistAdmin() {
               </div>
               <form action={removeFromWaitlist} className="shrink-0">
                 <input type="hidden" name="id" value={r.id} />
-                <button className="inline-flex min-h-11 items-center px-2 text-sm text-dim underline underline-offset-4 hover:text-pink">Remove</button>
+                <ConfirmSubmit message={`Take ${r.name} off the waitlist?`} className="inline-flex min-h-11 items-center px-2 text-sm text-dim underline underline-offset-4 hover:text-pink">Remove</ConfirmSubmit>
               </form>
             </div>
           </li>

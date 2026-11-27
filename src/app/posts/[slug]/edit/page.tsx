@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { canEditPost } from "@/lib/hosting";
 import { notFound, redirect } from "next/navigation";
 import { postSongs, postVenues } from "@/lib/collections";
 import { getPost } from "@/lib/db";
@@ -19,7 +20,7 @@ export default async function EditPost({ params }: { params: Promise<{ slug: str
   const found = await getPost(slug);
   if (!found) notFound();
   const { post, media } = found;
-  if (post.author_email !== member.email && member.role !== "admin") redirect(`/posts/${slug}`);
+  if (!(await canEditPost(member, post))) redirect(`/posts/${slug}`);
   const env = await cf();
 
   return (

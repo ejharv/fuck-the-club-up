@@ -15,7 +15,8 @@ export async function isPostAttendee(env: CloudflareEnv, postId: string, isMembe
 
 /** The night's whole album (everything uploaded and not tossed), for the post this night became. */
 export async function albumForPost(env: CloudflareEnv, postId: string): Promise<{ nightId: string; items: NightUpload[] } | null> {
-  const night = await env.DB.prepare("SELECT id FROM nights WHERE post_id = ?").bind(postId).first<{ id: string }>();
+  // "Hide shared album" on the night hides it here too.
+  const night = await env.DB.prepare("SELECT id FROM nights WHERE post_id = ? AND album_open = 1").bind(postId).first<{ id: string }>();
   if (!night) return null;
   const items = (await listAlbum(night.id)).filter((u) => u.decision !== "toss");
   return { nightId: night.id, items };

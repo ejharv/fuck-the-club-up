@@ -13,6 +13,7 @@ import { uploadShortId } from "@/lib/inline-media";
 import { useFormDraft } from "@/lib/use-form-draft";
 import { DraftRestore, DraftSavedNote } from "@/components/DraftRestore";
 import { songsToLines } from "@/lib/tracks";
+import { KeepForm } from "@/components/KeepForm";
 
 type Fields = {
   id: string;
@@ -113,7 +114,7 @@ export function EditPostForm({
   }
 
   return (
-    <form ref={form} action={submit} className="mt-8 space-y-7">
+    <KeepForm ref={form} action={submit} className="mt-8 space-y-7">
       {draft.pending && <DraftRestore savedAt={draft.pending.savedAt} onRestore={draft.restore} onDiscard={draft.discard} />}
       <ClaudeAssist
         getFields={getFields}
@@ -261,6 +262,6 @@ export function EditPostForm({
           {pending ? "Saving…" : uploading ? "Uploading…" : "Save changes"}
         </button>
       </div>
-    </form>
+    </KeepForm>
   );
 }

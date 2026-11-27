@@ -13,6 +13,7 @@ import { resolveNewMarkers } from "@/lib/inline-media";
 import { cleanVenues } from "@/lib/venues";
 import { safePath } from "@/lib/safe-path";
 import { NotAllowed, requireAdmin, requireMember } from "@/lib/session";
+import { canEditPost } from "@/lib/hosting";
 
 export async function signInWithGoogle(formData: FormData) {
   await signIn("google", { redirectTo: safePath(formData.get("next")) });
@@ -119,8 +120,8 @@ async function requirePostEditor(postId: string) {
     .bind(postId)
     .first<{ id: string; slug: string; author_email: string }>();
   if (!post) throw new NotAllowed("That post doesn't exist anymore.");
-  if (post.author_email !== member.email && member.role !== "admin") {
-    throw new NotAllowed("Only the person who posted this, or an admin, can change it.");
+  if (!(await canEditPost(member, post))) {
+    throw new NotAllowed("Only the person who posted this, the night's hosts, or an admin can change it.");
   }
   return { env, member, post };
 }
@@ -260,9 +261,17 @@ export async function deletePost(formData: FormData): Promise<void> {
   const { results } = await env.DB.prepare("SELECT r2_key FROM media WHERE post_id = ? AND r2_key IS NOT NULL")
     .bind(id)
     .all<{ r2_key: string }>();
+  // A night's post going away puts the night back to "ready to drop" (its copies are deleted below).
+  const night = await env.DB.prepare("SELECT id FROM nights WHERE post_id = ?").bind(id).first<{ id: string }>();
   await env.DB.batch([
     env.DB.prepare("DELETE FROM media WHERE post_id = ?").bind(id),
     env.DB.prepare("DELETE FROM posts WHERE id = ?").bind(id),
+    ...(night
+      ? [
+          env.DB.prepare("UPDATE nights SET post_id = NULL, status = 'closed', drop_at = NULL, drop_fields = NULL WHERE id = ?").bind(night.id),
+          env.DB.prepare("UPDATE night_uploads SET copied_key = NULL WHERE night_id = ?").bind(night.id),
+        ]
+      : []),
   ]);
   if (results.length) await env.MEDIA.delete(results.map((r) => r.r2_key));
   revalidatePath("/");
@@ -276,6 +285,11 @@ export async function addMember(_prev: ActionResult, formData: FormData): Promis
     const role = formData.get("role") === "admin" ? "admin" : "crew";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter the Google email your friend signs in with." };
     const env = await cf();
+    const existing = await env.DB.prepare("SELECT role FROM members WHERE email = ?").bind(email).first<{ role: string }>();
+    // Adding can promote crew to admin, but never quietly demotes anyone.
+    if (existing?.role === role || existing?.role === "admin") {
+      return { error: `${email} is already on the list as ${existing.role === "admin" ? "an admin" : "crew"}.` };
+    }
     await env.DB.prepare(
       `INSERT INTO members (email, role, added_by) VALUES (?, ?, ?)
        ON CONFLICT (email) DO UPDATE SET role = excluded.role`,
@@ -294,6 +308,10 @@ export async function removeMember(formData: FormData): Promise<void> {
   const email = String(formData.get("email") ?? "").toLowerCase();
   if (email === admin.email) throw new NotAllowed("You can't remove yourself.");
   const env = await cf();
-  await env.DB.prepare("DELETE FROM members WHERE email = ?").bind(email).run();
+  // "They lose access right away" includes the nights they host.
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM members WHERE email = ?").bind(email),
+    env.DB.prepare("DELETE FROM night_hosts WHERE email = ?").bind(email),
+  ]);
   revalidatePath("/crew");
 }

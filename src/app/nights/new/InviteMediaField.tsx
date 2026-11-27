@@ -35,6 +35,8 @@ export function InviteMediaField() {
     <div>
       <span className="mb-2 block font-bold">Invite video or photo (optional)</span>
       <input type="hidden" name="mediaKey" value={key} />
+      {/* Tells the server the invite photo/video is still on its way, so the night isn't made without it. */}
+      {preview && !key && !error && <input type="hidden" name="mediaUploading" value="1" />}
       {preview && (
         <div className="mb-3 max-w-xs overflow-hidden rounded border border-line">
           {preview.video ? (

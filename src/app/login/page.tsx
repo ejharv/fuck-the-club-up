@@ -16,7 +16,11 @@ const messages: Record<string, string> = {
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
   const { error, next } = await searchParams;
   if (await currentMember()) redirect(safePath(next));
-  if (await isAnyHost(await signedInEmail())) redirect(safePath(next, "/nights"));
+  // Hosts who aren't crew can only use the nights pages; sending them anywhere else loops back here.
+  if (await isAnyHost(await signedInEmail())) {
+    const to = safePath(next, "/nights");
+    redirect(to === "/nights" || to.startsWith("/nights/") ? to : "/nights");
+  }
   const message = error ? (messages[error] ?? "Sign-in didn't go through. Try again.") : null;
 
   return (

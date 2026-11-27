@@ -3,11 +3,12 @@
 import { useActionState } from "react";
 import { createNight, type AdminResult } from "../actions";
 import { InviteMediaField } from "./InviteMediaField";
+import { KeepForm } from "@/components/KeepForm";
 
 export function NewNightForm() {
   const [state, action, pending] = useActionState<AdminResult, FormData>(createNight, undefined);
   return (
-    <form action={action} className="mt-8 space-y-6">
+    <KeepForm action={action} className="mt-8 space-y-6">
       <div>
         <label htmlFor="name" className="mb-2 block font-bold">Name</label>
         <input id="name" name="name" required maxLength={100} autoComplete="off" enterKeyHint="next" className="field text-xl" placeholder="Halloween at the house" />
@@ -56,7 +57,7 @@ export function NewNightForm() {
           <input type="checkbox" name="privatePost" className="mt-1 h-6 w-6 shrink-0 accent-[var(--maize)]" />
           <span>
             <strong>Write-up stays private</strong>
-            <span className="block text-sm text-dim">The post stays off the public site, Places and Playlists. Only crew and people from the night can read it.</span>
+            <span className="block text-sm text-dim">The post stays off the public feed and Playlists. Crew, people from the night, and anyone they share it with can read it. The places you went still show on Places, without the post.</span>
           </span>
         </label>
         <p className="mt-2 text-sm text-dim">You can change both later.</p>
@@ -71,6 +72,6 @@ export function NewNightForm() {
           {pending ? "Creating…" : "Create the night"}
         </button>
       </div>
-    </form>
+    </KeepForm>
   );
 }

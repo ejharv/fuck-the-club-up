@@ -13,6 +13,7 @@ import { uploadShortId } from "@/lib/inline-media";
 import { useFormDraft } from "@/lib/use-form-draft";
 import { DraftRestore, DraftSavedNote } from "@/components/DraftRestore";
 import { songsToLines } from "@/lib/tracks";
+import { KeepForm } from "@/components/KeepForm";
 
 const FIELD_NAMES: Record<keyof AssistFields, string> = { title: "title", dek: "dek", night: "night", damage: "damage", rideHome: "rideHome", body: "body" };
 
@@ -85,7 +86,7 @@ export function NewPostForm({ today }: { today: string }) {
   }
 
   return (
-    <form ref={form} action={submit} className="mt-8 space-y-7">
+    <KeepForm ref={form} action={submit} className="mt-8 space-y-7">
       {draft.pending && <DraftRestore savedAt={draft.pending.savedAt} onRestore={draft.restore} onDiscard={draft.discard} />}
       <ClaudeAssist
         getFields={getFields}
@@ -177,6 +178,6 @@ export function NewPostForm({ today }: { today: string }) {
           {pending ? "Publishing…" : uploading ? "Uploading…" : "Publish post"}
         </button>
       </div>
-    </form>
+    </KeepForm>
   );
 }

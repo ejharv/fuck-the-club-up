@@ -3,6 +3,7 @@
 import QRCode from "qrcode";
 import { useActionState, useEffect, useState } from "react";
 import { createInvite, type InviteResult } from "./invite-actions";
+import { KeepForm } from "@/components/KeepForm";
 
 export function InviteForm() {
   const [state, action, pending] = useActionState<InviteResult, FormData>(createInvite, undefined);
@@ -23,7 +24,7 @@ export function InviteForm() {
       <p className="mt-2 text-dim">
         No need to ask for anyone&apos;s email. Send the link, they open it, sign in with Google and they&apos;re in. Opening it does nothing until they claim it.
       </p>
-      <form action={action} className="mt-5 grid gap-4 sm:grid-cols-2">
+      <KeepForm action={action} className="mt-5 grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="inv-role" className="mb-2 block font-bold">Access</label>
           <select id="inv-role" name="role" value={role} onChange={(e) => setRole(e.target.value as "crew" | "admin")} className="field min-h-13">
@@ -67,7 +68,7 @@ export function InviteForm() {
         <button disabled={pending} className="min-h-12 rounded-full bg-maize px-6 font-bold text-night hover:bg-ink disabled:opacity-60 sm:col-span-2 sm:justify-self-start">
           {pending ? "Making it…" : "Make the link"}
         </button>
-      </form>
+      </KeepForm>
       {state && "error" in state && <p role="alert" className="mt-4 text-pink">{state.error}</p>}
       {link && (
         <div className="mt-6 grid gap-4 border-t border-line pt-5 sm:grid-cols-[1fr_auto]">
