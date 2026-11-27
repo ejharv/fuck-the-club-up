@@ -82,12 +82,23 @@ export async function finishDrop(env: CloudflareEnv, nightId: string): Promise<s
   );
   const insert = insertPostStatements(env.DB, { ...f, body, nightOf: night.night_of }, media, cover, f.authorEmail, ids);
   const collections = await collectionStatements(env.DB, insert.id, f.venues ?? [], f.songs ?? [], insert.mediaRows);
-  await env.DB.batch([
-    ...insert.stmts,
-    env.DB.prepare("UPDATE posts SET private = ? WHERE id = ?").bind(night.private_post ? 1 : 0, insert.id),
-    ...collections,
-    env.DB.prepare("UPDATE nights SET status = 'dropped', post_id = ?, drop_at = NULL WHERE id = ? AND post_id IS NULL").bind(insert.id, nightId),
-  ]);
+  // Claim the night first, so two drops finishing at once (two taps, or a tap plus the cron) publish one post.
+  const claim = await env.DB.prepare("UPDATE nights SET post_id = ? WHERE id = ? AND post_id IS NULL").bind(insert.id, nightId).run();
+  if (!claim.meta.changes) {
+    return (await env.DB.prepare("SELECT post_id FROM nights WHERE id = ?").bind(nightId).first<{ post_id: string | null }>())?.post_id ?? null;
+  }
+  try {
+    await env.DB.batch([
+      ...insert.stmts,
+      env.DB.prepare("UPDATE posts SET private = ? WHERE id = ?").bind(night.private_post ? 1 : 0, insert.id),
+      ...collections,
+      env.DB.prepare("UPDATE nights SET status = 'dropped', drop_at = NULL WHERE id = ? AND post_id = ?").bind(nightId, insert.id),
+    ]);
+  } catch (e) {
+    // Let go of the claim so the drop can be retried.
+    await env.DB.prepare("UPDATE nights SET post_id = NULL WHERE id = ? AND post_id = ?").bind(nightId, insert.id).run();
+    throw e;
+  }
   return insert.id;
 }
 
@@ -177,5 +188,12 @@ export async function runDrop(env: CloudflareEnv, nightId: string): Promise<stri
     if (left === null) left = await copyBatch(env, nightId);
     if (left === 0) break;
   }
+  // Never publish with files still uncopied: stay resumable (Drop now again, or the cron) instead.
+  const remaining = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM night_uploads WHERE night_id = ? AND uploaded = 1 AND decision = 'keep' AND copied_key IS NULL",
+  )
+    .bind(nightId)
+    .first<{ n: number }>();
+  if ((remaining?.n ?? 0) > 0) throw new Error(`drop not finished: ${remaining?.n} files left to copy`);
   return finishDrop(env, nightId);
 }

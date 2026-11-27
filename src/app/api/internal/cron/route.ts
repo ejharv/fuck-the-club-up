@@ -16,6 +16,10 @@ export async function POST(req: Request) {
   if (!isInternal(req, env)) return new NextResponse(null, { status: 404 });
   const now = new Date().toISOString();
   await env.DB.prepare("UPDATE nights SET status = 'closed' WHERE status = 'collecting' AND closes_at <= ?").bind(now).run();
+  // Emails for nights that never got written up: deleted 30 days after photos closed (privacy page promise).
+  await env.DB.prepare("DELETE FROM night_emails WHERE night_id IN (SELECT id FROM nights WHERE status != 'dropped' AND closes_at < ?)")
+    .bind(new Date(Date.now() - 30 * 864e5).toISOString())
+    .run();
 
   const { results } = await env.DB.prepare(
     `SELECT n.id FROM nights n
@@ -67,10 +71,15 @@ async function sendDueEmails(env: CloudflareEnv): Promise<number> {
        WHERE n.status = 'dropped' LIMIT 20`, []],
   ];
   let sent = 0;
+  // Every attempt counts toward the cap (each is an SES call plus a D1 write), so a run with failures
+  // can't blow the subrequest budget and leave sent-but-unmarked emails to go out twice.
+  const CAP = 20;
+  let attempts = 0;
   for (const [kind, q, binds] of due) {
-    if (sent >= 40) break;
+    if (attempts >= CAP) break;
     const { results } = await env.DB.prepare(q).bind(...binds).all<DueRow>();
-    for (const r of results.slice(0, 40 - sent)) {
+    for (const r of results.slice(0, CAP - attempts)) {
+      attempts++;
       const ok = await sendGuestEmail(env, kind, r, { id: r.night_id, name: r.name, opens_at: r.opens_at, closes_at: r.closes_at, location_text: r.location_text, token_enc: r.token_enc }).catch(() => false);
       sent += ok ? 1 : 0;
       // Mark even on failure so a bad address can't retry forever; the drop email always ends in deletion.

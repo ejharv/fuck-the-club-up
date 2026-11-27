@@ -388,7 +388,11 @@ export async function setGuestLimits(nightId: string, capacity: string): Promise
 export async function removeRsvp(nightId: string, deviceId: string): Promise<AdminResult> {
   try {
     const { env, night } = await adminNight(nightId);
-    await env.DB.prepare("DELETE FROM night_rsvps WHERE night_id = ? AND device_id = ?").bind(night.id, deviceId).run();
+    // A removed guest stops getting this night's emails too.
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM night_rsvps WHERE night_id = ? AND device_id = ?").bind(night.id, deviceId),
+      env.DB.prepare("DELETE FROM night_emails WHERE night_id = ? AND device_id = ?").bind(night.id, deviceId),
+    ]);
     await promoteWaitlist(env.DB, night.id);
     revalidatePath(`/nights/${night.id}`);
     return { ok: true };
@@ -631,6 +635,9 @@ export async function cancelSchedule(nightId: string): Promise<AdminResult> {
 export async function deleteNight(nightId: string): Promise<AdminResult> {
   try {
     const { env, night } = await ownerNight(nightId);
+    // The invite image/video and its link-preview card live in the public bucket; they go too.
+    const publicKeys = [night.invite_media_key, night.og_key].filter((k): k is string => Boolean(k));
+    if (publicKeys.length) await env.MEDIA.delete(publicKeys);
     for (let i = 0; i < 20; i++) {
       const listed = await env.INBOX.list({ prefix: `nights/${night.id}/`, limit: 40 });
       if (!listed.objects.length) break;

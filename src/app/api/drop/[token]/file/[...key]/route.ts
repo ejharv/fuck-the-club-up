@@ -14,7 +14,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
   const own = !ctx.night.album_open;
   if (own && !ctx.device) return closedResponse();
   const row = await ctx.env.DB.prepare(
-    `SELECT 1 FROM night_uploads WHERE r2_key = ? AND night_id = ? AND uploaded = 1${own ? " AND device_id = ?" : ""}`,
+    // After the drop, tossed files (and takedowns) stay out, same as the album on the post.
+    `SELECT 1 FROM night_uploads WHERE r2_key = ? AND night_id = ? AND uploaded = 1${own ? " AND device_id = ?" : ""}${ctx.night.status === "dropped" ? " AND decision != 'toss'" : ""}`,
   )
     .bind(...(own ? [key, ctx.night.id, ctx.device] : [key, ctx.night.id]))
     .first();

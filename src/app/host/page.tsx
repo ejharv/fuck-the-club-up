@@ -44,7 +44,7 @@ export default async function HostPage() {
       <p className="mt-2 text-lg text-maize">{waitlistLine(count)}</p>
       <WaitlistForm siteKey={env.TURNSTILE_SITE_KEY} />
       <p className="mt-8 text-sm text-dim">
-        Same house rules for every host: no names or faces without a yes, nobody drives, water between rounds. Want off the list? Ask any crew member and you&apos;re gone.
+        Same house rules for every host: no names or faces without a yes, nobody drives, water between rounds. Want off the list? Ask an admin and you&apos;re gone.
       </p>
     </section>
   );

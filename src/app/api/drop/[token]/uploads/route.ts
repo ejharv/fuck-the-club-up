@@ -16,7 +16,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   if (!ctx || !isCollecting(ctx.night)) return closedResponse();
   if (!requireVerified(ctx)) return NextResponse.json({ error: "Confirm you're a person first." }, { status: 401 });
   const ip = await ctx.ipHash();
-  if (await rateLimited(ctx.env, ip)) return NextResponse.json({ error: "That's a lot of uploads at once. Wait a minute and keep going." }, { status: 429 });
+  // Per phone on this network: a whole venue on one wifi shouldn't share one limit.
+  if (await rateLimited(ctx.env, `${ip}:${ctx.device}`)) return NextResponse.json({ error: "That's a lot of uploads at once. Wait a minute and keep going." }, { status: 429 });
 
   const body = (await req.json().catch(() => null)) as { contentType?: unknown; size?: unknown; nickname?: unknown; consent?: unknown } | null;
   if (body?.consent !== true) {

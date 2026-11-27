@@ -13,13 +13,13 @@ export const DEFAULT_PRIVACY = `Fuck The Club Up ("we", "us") runs fucktheclubup
 
 **If you use a party link** (an invite or photo drop for a night), you don't sign in. We store:
 - what you choose to give us: an optional nickname, your RSVP, your account of the night, notes on the draft, your approval, and the photos, videos and audio you upload;
-- if you choose to, your email address, used only to send your personal link and a few emails about that night (when photos open, before they close, when the draft is ready, and when it's posted). It's encrypted, never shown to anyone (including hosts), and deleted after the last email, when you unsubscribe, or when the night is deleted;
+- if you choose to, your email address, used only to send your personal link and a few emails about that night (when photos open, before they close, when the draft is ready, and when it's posted). It's encrypted, never shown to anyone (including hosts), and deleted after the last email, when you unsubscribe, when a host removes you from the guest list, when the night is deleted, or 30 days after photos close if the night never gets written up;
 - a random ID in a cookie on your device, so you can edit your own story and approve once;
 - a salted, one-way hash of your IP address, for rate limits and abuse prevention. We never store the IP itself.
 
 Photos are re-encoded in your browser before upload, which removes location and camera data. **Videos keep their original data, including any location**, so check your phone's settings if that matters to you.
 
-**If you join the host waitlist,** we store the name, email, city and plans you give us. The email is encrypted, only admins can see it, and it's used once: to tell you when hosting opens. Ask any crew member to be taken off and it's deleted.
+**If you join the host waitlist,** we store the name, email, city and plans you give us. The email is encrypted, only admins can see it, and it's used once: to tell you when hosting opens. Ask an admin to be taken off and it's deleted.
 
 **If you send a takedown request,** we store what you write and any contact you choose to give.
 
@@ -28,7 +28,7 @@ Photos are re-encoded in your browser before upload, which removes location and 
 ## How we use it
 
 - To run the site: show the invite, collect the night's photos and stories, and publish posts.
-- To write drafts: everyone's accounts of a night (nicknames only, never the party address) are sent to an AI model through Amazon Web Services (Bedrock) to draft the post. People who were there review every draft before an admin publishes anything.
+- To write drafts: everyone's accounts of a night (nicknames only, never the party address) are sent to an AI model through Amazon Web Services (Bedrock) to draft the post. People who were there review every draft before the night's host publishes anything.
 - To keep the site safe: bot checks, rate limits and takedowns.
 
 We don't sell your data, we don't run ads, and we don't track you across sites. We use Cloudflare Web Analytics to count page visits: it doesn't use cookies and doesn't collect personal information.
@@ -91,7 +91,7 @@ You keep ownership of what you upload and write. By submitting it, you give us p
 
 ## AI-written drafts
 
-Posts from party links are drafted by an AI model from what people submitted, then reviewed by the people who were there and by an admin. Drafts can still get details wrong. If something about you is wrong, ask for a takedown or a correction.
+Posts from party links are drafted by an AI model from what people submitted, then reviewed by the people who were there and by the night's host. Drafts can still get details wrong. If something about you is wrong, ask for a takedown or a correction.
 
 ## Party links
 

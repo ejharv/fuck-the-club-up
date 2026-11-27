@@ -994,7 +994,7 @@ export function NightAdmin(props: {
           <button
             type="button"
             disabled={pending}
-            onClick={() => confirm("Delete this night, its album and everyone's stories? A dropped post stays up.") && run(() => deleteNight(night.id))}
+            onClick={() => confirm("Delete this night, its album and everyone's stories? A dropped post stays up, but if it's private, people from the night will need its share link to read it.") && run(() => deleteNight(night.id))}
             className={`${textBtn} -ml-2`}
           >
             Delete this night and its album

@@ -129,7 +129,8 @@ export async function guestEmail(
       url: link,
     },
   };
-  const live = new Date(n.opens_at) <= new Date();
+  const now = new Date();
+  const live = new Date(n.opens_at) <= now && (!n.closes_at || new Date(n.closes_at) > now);
   if (kind === "confirm" && live) {
     copy.confirm.lines = [
       `You're in for ${name}, and photos are open now.`,

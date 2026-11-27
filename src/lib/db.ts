@@ -1,5 +1,6 @@
 import "server-only";
 import { cf } from "./env";
+import { isBackdated } from "./format";
 import type { MediaKind } from "./media-rules";
 
 export type Role = "admin" | "crew";
@@ -107,12 +108,13 @@ export async function listNewThisWeek(limit = 6): Promise<PostRow[]> {
   const { DB } = await cf();
   const since = new Date(Date.now() - 7 * 864e5).toISOString();
   const { results } = await DB.prepare(
-    `SELECT ${LIST_COLUMNS} FROM posts WHERE private = 0 AND published_at >= ? AND night_of IS NOT NULL AND night_of < substr(published_at, 1, 10)
-     ORDER BY published_at DESC LIMIT ?`,
+    `SELECT ${LIST_COLUMNS} FROM posts WHERE private = 0 AND published_at >= ? AND night_of IS NOT NULL
+     ORDER BY published_at DESC LIMIT 60`,
   )
-    .bind(since, limit)
+    .bind(since)
     .all<PostRow>();
-  return results;
+  // Backdated by the Detroit calendar, not UTC: a post up at 9pm on the night itself isn't "from a while back".
+  return results.filter((p) => isBackdated(p.night_of, p.published_at)).slice(0, limit);
 }
 
 /**
