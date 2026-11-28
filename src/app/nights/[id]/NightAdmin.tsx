@@ -618,7 +618,9 @@ function DraftPanel({
   accountCount,
   generations,
   maxGenerations,
+  lateStories = 0,
 }: {
+  lateStories?: number;
   nightId: string;
   uploads: Upload[];
   draft: Draft | null;
@@ -709,6 +711,11 @@ function DraftPanel({
       </div>
       <p className="mono mt-3 text-dim">{generations} of {maxGenerations} drafts used</p>
       {!accountCount && <p className="mt-3 text-dim">The draft needs at least one story to work from.</p>}
+      {draft && lateStories > 0 && (
+        <p className="mt-3 rounded-md border border-maize/60 bg-maize/10 p-3 text-sm">
+          {lateStories} {lateStories === 1 ? "story was" : "stories were"} added or changed after this draft was written. Write a fresh draft to include {lateStories === 1 ? "it" : "them"}.
+        </p>
+      )}
       <ErrorLine error={genError} />
 
       {editing ? (
@@ -887,7 +894,7 @@ export function NightAdmin(props: {
   invite: InviteData;
   freshLink: string | null;
   uploads: Upload[];
-  accounts: Array<{ device_id: string; nickname: string; body: string }>;
+  accounts: Array<{ device_id: string; nickname: string; body: string; updated_at?: string }>;
   rsvps: Rsvp[];
   guestLimits: { capacity: number | null };
   privacy: { privateInvite: boolean; privatePost: boolean; dropped: boolean };
@@ -976,6 +983,7 @@ export function NightAdmin(props: {
           accountCount={accountCount}
           generations={night.generations}
           maxGenerations={night.maxGenerations}
+          lateStories={props.draft ? props.accounts.filter((a) => Boolean(a.updated_at && a.updated_at > props.draft!.created_at)).length : 0}
         />
       )}
       {!dropped && props.draft && (

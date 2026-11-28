@@ -49,6 +49,7 @@ export type NightUpload = {
   caption: string | null;
   is_cover: number;
   created_at: string;
+  copied_key?: string | null;
 };
 
 export type Draft = {
@@ -119,7 +120,7 @@ export async function latestDraft(nightId: string): Promise<Draft | null> {
 export async function listAlbum(nightId: string): Promise<NightUpload[]> {
   const { DB } = await cf();
   const { results } = await DB.prepare(
-    `SELECT r2_key, kind, content_type, size, nickname, device_id, decision, caption, is_cover, created_at
+    `SELECT r2_key, kind, content_type, size, nickname, device_id, decision, caption, is_cover, copied_key, created_at
        FROM night_uploads WHERE night_id = ? AND uploaded = 1 ORDER BY created_at`,
   )
     .bind(nightId)
@@ -138,6 +139,29 @@ export const VERIFIED_COOKIE = "ftcu_ok";
 export const verifiedCookieName = (nightId: string) => `${VERIFIED_COOKIE}_${nightId.replace(/[^0-9a-f]/gi, "").slice(0, 12)}`;
 // A week: RSVP days ahead and the link still knows you on the night.
 export const VERIFIED_TTL_MS = 7 * 24 * 3600 * 1000;
+
+const DEVICE_RE = /^[a-f0-9-]{36}$/;
+const YEAR = 60 * 60 * 24 * 365;
+/** Each night remembers which guest this browser is on it, so one night's personal link never signs you out of another. */
+export const deviceCookieName = (nightId: string) => `${DEVICE_COOKIE}_${nightId.replace(/[^0-9a-f]/gi, "").slice(0, 12)}`;
+
+/** This browser's guest id on one night: that night's own cookie, else the site-wide one. */
+export async function deviceIdFor(nightId: string): Promise<string | null> {
+  const v = (await cookies()).get(deviceCookieName(nightId))?.value;
+  return v && DEVICE_RE.test(v) ? v : deviceId();
+}
+
+/** Remembers `device` for this night; the site-wide cookie is only set if the browser has none yet. */
+export async function setDeviceCookies(
+  res: { cookies: { set: (name: string, value: string, opts: Record<string, unknown>) => unknown } },
+  nightId: string,
+  device: string,
+  secure: boolean,
+) {
+  const opts = { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: YEAR };
+  res.cookies.set(deviceCookieName(nightId), device, opts);
+  if (!(await deviceId())) res.cookies.set(DEVICE_COOKIE, device, opts);
+}
 
 export async function deviceId(): Promise<string | null> {
   const v = (await cookies()).get(DEVICE_COOKIE)?.value;

@@ -160,7 +160,7 @@ export async function removeGuestSong(token: string, id: string): Promise<DropRe
   return { ok: true };
 }
 
-export type DropResult = { error: string } | { ok: true; waitlisted?: boolean; pending?: boolean } | undefined;
+export type DropResult = { error: string } | { ok: true; waitlisted?: boolean; pending?: boolean; late?: boolean } | undefined;
 
 async function ctxFor(token: string) {
   const ctx = await dropContext(String(token));
@@ -227,7 +227,9 @@ export async function saveAccount(token: string, nickname: string, body: string)
     .bind(ctx.night.id, ctx.device, name, text, new Date().toISOString())
     .run();
   revalidatePath(`/drop/${token}`);
-  return { ok: true };
+  // The draft's already written: say so, so nobody thinks their story is in it when it isn't.
+  const draft = await ctx.env.DB.prepare("SELECT 1 FROM night_drafts WHERE night_id = ? LIMIT 1").bind(ctx.night.id).first();
+  return { ok: true, late: Boolean(draft) };
 }
 
 export async function addNote(token: string, version: number, nickname: string, body: string): Promise<DropResult> {

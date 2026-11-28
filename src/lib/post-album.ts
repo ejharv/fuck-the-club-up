@@ -7,10 +7,10 @@ import { hasAttendeeKey } from "./post-share";
  * People from the night: crew, a device that RSVP'd / told its story / uploaded, or a browser the
  * party link sent here (attendee key). People who only got a share link aren't attendees.
  */
-export async function isPostAttendee(env: CloudflareEnv, postId: string, isMember: boolean, device: string | null): Promise<boolean> {
+export async function isPostAttendee(env: CloudflareEnv, post: { id: string; share_epoch?: number }, isMember: boolean, device: string | null): Promise<boolean> {
   if (isMember) return true;
-  if (await hasAttendeeKey(env.AUTH_SECRET, postId)) return true;
-  return canReadPrivatePost(postId, false, device);
+  if (await hasAttendeeKey(env.AUTH_SECRET, post.id, post.share_epoch ?? 0)) return true;
+  return canReadPrivatePost(post.id, false, device);
 }
 
 /** The night's whole album (everything uploaded and not tossed), for the post this night became. */

@@ -61,6 +61,11 @@ export async function sendEmail(
         Simple: {
           Subject: { Data: msg.subject, Charset: "UTF-8" },
           Body: { Text: { Data: msg.text, Charset: "UTF-8" }, Html: { Data: msg.html, Charset: "UTF-8" } },
+          // One-click unsubscribe in Gmail/Apple Mail (RFC 8058); the route accepts the POST.
+          Headers: [
+            { Name: "List-Unsubscribe", Value: `<${msg.unsubscribeUrl}>` },
+            { Name: "List-Unsubscribe-Post", Value: "List-Unsubscribe=One-Click" },
+          ],
         },
       },
     }),

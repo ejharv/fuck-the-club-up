@@ -17,7 +17,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   if (!found) return gone();
   const env = await cf();
   const [member, device] = await Promise.all([currentMember(), deviceId()]);
-  if (!(await isPostAttendee(env, found.post.id, Boolean(member), device))) return gone();
+  if (!(await isPostAttendee(env, found.post, Boolean(member), device))) return gone();
   const key = parts.join("/");
   const night = await env.DB.prepare("SELECT id FROM nights WHERE post_id = ? AND album_open = 1").bind(found.post.id).first<{ id: string }>();
   if (!night || !key.startsWith(`nights/${night.id}/`) || key.includes("..")) return gone();

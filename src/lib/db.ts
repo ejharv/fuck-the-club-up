@@ -20,6 +20,7 @@ export type PostRow = {
   cover_key: string | null;
   placeholder: number;
   private?: number;
+  share_epoch?: number;
   author_email: string;
   author_name: string | null;
   published_at: string;
@@ -75,10 +76,10 @@ export async function listPosts({ section, limit = 60, viewer }: { section?: str
   let shared: string[] = [];
   if (viewer?.shareKeys?.length) {
     const { postAttendeeKey, postShareKey } = await import("./post-share");
-    const { results: priv } = await DB.prepare("SELECT id FROM posts WHERE private = 1").all<{ id: string }>();
+    const { results: priv } = await DB.prepare("SELECT id, share_epoch FROM posts WHERE private = 1").all<{ id: string; share_epoch: number }>();
     const keys = new Set(viewer.shareKeys);
-    for (const { id } of priv)
-      if (keys.has(await postShareKey(AUTH_SECRET, id)) || keys.has(await postAttendeeKey(AUTH_SECRET, id))) shared.push(id);
+    for (const { id, share_epoch } of priv)
+      if (keys.has(await postShareKey(AUTH_SECRET, id, share_epoch)) || keys.has(await postAttendeeKey(AUTH_SECRET, id, share_epoch))) shared.push(id);
     shared = shared.filter((id) => /^[0-9a-f-]{36}$/.test(id));
   }
   const sharedSql = shared.length ? ` OR p.id IN (${shared.map((id) => `'${id}'`).join(",")})` : "";
@@ -121,10 +122,18 @@ export async function listNewThisWeek(limit = 6): Promise<PostRow[]> {
  * A private write-up can be read by crew members, and by people from that
  * night: a device with an approved RSVP, a story or an upload on it.
  */
-export async function canReadPrivatePost(postId: string, isMember: boolean, device: string | null): Promise<boolean> {
+export async function canReadPrivatePost(postId: string, isMember: boolean, siteDevice: string | null): Promise<boolean> {
   if (isMember) return true;
-  if (!device) return false;
   const { DB } = await cf();
+  // This browser may be a different guest on that night than site-wide (per-night device cookie).
+  const night = await DB.prepare("SELECT id FROM nights WHERE post_id = ?").bind(postId).first<{ id: string }>();
+  const { deviceIdFor } = await import("./nights");
+  const devices = [...new Set([siteDevice, night ? await deviceIdFor(night.id) : null].filter((d): d is string => Boolean(d)))];
+  for (const device of devices) if (await readerRow(DB, postId, device)) return true;
+  return false;
+}
+
+async function readerRow(DB: D1Database, postId: string, device: string) {
   const row = await DB.prepare(
     `SELECT 1 FROM nights n WHERE n.post_id = ?1 AND (
         EXISTS (SELECT 1 FROM night_rsvps r WHERE r.night_id = n.id AND r.device_id = ?2 AND r.approved = 1)

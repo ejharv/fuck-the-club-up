@@ -44,13 +44,13 @@ export async function POST(req: Request) {
   return NextResponse.json({ dropped, emailed });
 }
 
-type DueRow = { night_id: string; device_id: string; email_enc: string; name: string; opens_at: string; closes_at: string; location_text: string | null; token_enc: string | null; slug: string | null };
+type DueRow = { fail_count?: number; night_id: string; device_id: string; email_enc: string; name: string; opens_at: string; closes_at: string; location_text: string | null; token_enc: string | null; slug: string | null };
 
 /** Sends what's due, capped per run to stay inside the Worker's subrequest limit. */
 async function sendDueEmails(env: CloudflareEnv): Promise<number> {
   const now = new Date();
   const iso = now.toISOString();
-  const cols = "e.night_id, e.device_id, e.email_enc, n.name, n.opens_at, n.closes_at, n.location_text, n.token_enc";
+  const cols = "e.fail_count, e.night_id, e.device_id, e.email_enc, n.name, n.opens_at, n.closes_at, n.location_text, n.token_enc";
   const fourHoursAgo = new Date(now.getTime() - 4 * 3600e3).toISOString();
   const due: Array<[EmailKind, string, unknown[]]> = [
     // "Photos are open": once the night starts and uploads open. People who signed up after it started
@@ -82,11 +82,16 @@ async function sendDueEmails(env: CloudflareEnv): Promise<number> {
       attempts++;
       const ok = await sendGuestEmail(env, kind, r, { id: r.night_id, name: r.name, opens_at: r.opens_at, closes_at: r.closes_at, location_text: r.location_text, token_enc: r.token_enc }).catch(() => false);
       sent += ok ? 1 : 0;
-      // Mark even on failure so a bad address can't retry forever; the drop email always ends in deletion.
+      // A failed send is retried on the next two runs; after the third failure it's given up on, so a
+      // bad address can't retry forever. The drop email always ends in deletion.
+      if (!ok && (r.fail_count ?? 0) < 2) {
+        await env.DB.prepare("UPDATE night_emails SET fail_count = fail_count + 1 WHERE night_id = ? AND device_id = ?").bind(r.night_id, r.device_id).run();
+        continue;
+      }
       const mark =
         kind === "dropped"
           ? env.DB.prepare("DELETE FROM night_emails WHERE night_id = ? AND device_id = ?")
-          : env.DB.prepare(`UPDATE night_emails SET ${kind === "dayof" ? "sent_dayof" : kind === "closing" ? "sent_closing" : "sent_draft"} = ? WHERE night_id = ? AND device_id = ?`);
+          : env.DB.prepare(`UPDATE night_emails SET ${kind === "dayof" ? "sent_dayof" : kind === "closing" ? "sent_closing" : "sent_draft"} = ?, fail_count = 0 WHERE night_id = ? AND device_id = ?`);
       await (kind === "dropped" ? mark.bind(r.night_id, r.device_id) : mark.bind(iso, r.night_id, r.device_id)).run();
     }
   }

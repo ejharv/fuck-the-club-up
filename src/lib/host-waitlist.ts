@@ -3,7 +3,10 @@ import { encryptText, hmacHex } from "./crypto";
 
 export const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 
-/** Adds (or updates) someone on the host waitlist. Returns true if they were already on it. */
+/**
+ * Adds someone to the host waitlist. An email already on it is left alone (so nobody can overwrite
+ * someone else's entry); callers show the same message either way, so it doesn't reveal who's on the list.
+ */
 export async function addToWaitlist(
   env: CloudflareEnv,
   w: { name: string; email: string; city?: string | null; plans?: string | null; source: "host-page" | "party"; device?: string | null },
@@ -13,9 +16,7 @@ export async function addToWaitlist(
   const again = Boolean(await env.DB.prepare("SELECT 1 FROM host_waitlist WHERE email_hash = ?").bind(hash).first());
   await env.DB.prepare(
     `INSERT INTO host_waitlist (id, name, email_enc, email_hash, city, plans, source, device_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT (email_hash) DO UPDATE SET name = excluded.name,
-       city = COALESCE(excluded.city, host_waitlist.city), plans = COALESCE(excluded.plans, host_waitlist.plans),
-       device_id = COALESCE(excluded.device_id, host_waitlist.device_id)`,
+     ON CONFLICT (email_hash) DO NOTHING`,
   )
     .bind(crypto.randomUUID(), w.name, await encryptText(env.AUTH_SECRET, email), hash, w.city ?? null, w.plans ?? null, w.source, w.device ?? null, new Date().toISOString())
     .run();

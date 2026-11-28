@@ -4,9 +4,9 @@ import Script from "next/script";
 import { useActionState, useState } from "react";
 import { requestTakedown, type TakedownResult } from "./actions";
 
-export function TakedownForm({ post, siteKey, media }: { post: string; siteKey: string; media: Array<{ id: string; kind: string; src: string }> }) {
+export function TakedownForm({ post, siteKey, media, initialPick = "" }: { post: string; siteKey: string; media: Array<{ id: string; kind: string; src: string }>; initialPick?: string }) {
   const [state, action, pending] = useActionState<TakedownResult, FormData>(requestTakedown, undefined);
-  const [picked, setPicked] = useState("");
+  const [picked, setPicked] = useState(media.some((m) => m.id === initialPick) ? initialPick : "");
   if (state && "ok" in state) {
     return <p role="status" className="mt-8 rounded-md border-2 border-dashed border-maize p-5 text-lg">Got it. An admin will look at it soon.</p>;
   }

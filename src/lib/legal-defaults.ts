@@ -43,7 +43,7 @@ We don't sell your data, we don't run ads, and we don't track you across sites. 
 
 ## What's public
 
-Published posts, and the photos, videos and audio an admin chose to include, are public. Everything else stays private: the shared album (anyone holding that night's link can see it), accounts, notes, RSVPs and the party address. We use nicknames, not real names, and every post goes through house rule 1: no names without a yes.
+Published posts, and the photos, videos and audio an admin chose to include, are public. A private post is hidden from the site, but its photos and videos are stored like public ones: they can't be found or listed, though anyone who has a file's direct link can open it. Everything else stays private: the shared album (anyone holding that night's link can see it), accounts, notes, RSVPs and the party address. We use nicknames, not real names, and every post goes through house rule 1: no names without a yes.
 
 ## How long we keep it
 

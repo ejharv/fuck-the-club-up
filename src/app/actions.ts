@@ -315,3 +315,13 @@ export async function removeMember(formData: FormData): Promise<void> {
   ]);
   revalidatePath("/crew");
 }
+
+/**
+ * Private posts: stop every share link (and remembered key) handed out so far. People from the night
+ * still get in through the party link, and editors get a fresh link from Share.
+ */
+export async function resetShareLinks(formData: FormData): Promise<void> {
+  const { env, post } = await requirePostEditor(String(formData.get("id") ?? ""));
+  await env.DB.prepare("UPDATE posts SET share_epoch = share_epoch + 1 WHERE id = ?").bind(post.id).run();
+  revalidatePath(`/posts/${post.slug}`);
+}

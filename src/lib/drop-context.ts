@@ -1,7 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { cf } from "./env";
-import { deviceId, ipHash, isVerified, nightByToken } from "./nights";
+import { deviceIdFor, ipHash, isVerified, nightByToken } from "./nights";
 
 /** Same response whether the token is wrong, expired or closed. */
 export const closedResponse = () => NextResponse.json({ error: "This link's closed." }, { status: 404 });
@@ -12,7 +12,7 @@ export async function dropContext(token: string) {
   // The link dies when it's regenerated (old hash gone). Hiding the album never shuts guests out of
   // reviewing the draft; on a dropped night the party page sends people to the post instead.
   if (!night || (!night.album_open && night.status === "dropped")) return null;
-  const device = await deviceId();
+  const device = await deviceIdFor(night.id);
   const verified = await isVerified(env.AUTH_SECRET, night.id, device);
   // Private nights: only devices a host approved get past the invite.
   const allowed =

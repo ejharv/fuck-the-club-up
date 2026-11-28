@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { dropContext } from "@/lib/drop-context";
-import { DEVICE_COOKIE, VERIFIED_TTL_MS, verifiedCookieName, checkMePass, nightByToken, rateLimited, signVerified } from "@/lib/nights";
+import { setDeviceCookies, VERIFIED_TTL_MS, verifiedCookieName, checkMePass, nightByToken, rateLimited, signVerified } from "@/lib/nights";
 import { cf } from "@/lib/env";
 
 /** A guest's personal link: signs this browser in as them, then opens the invite. */
@@ -16,7 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
     const res = NextResponse.redirect(new URL(`/drop/${token}`, req.url), 303);
     res.headers.set("cache-control", "no-store");
     res.headers.set("referrer-policy", "no-referrer");
-    if (device) res.cookies.set(DEVICE_COOKIE, device, { httpOnly: true, sameSite: "lax", secure: new URL(req.url).protocol === "https:", path: "/", maxAge: 60 * 60 * 24 * 365 });
+    if (device && night) await setDeviceCookies(res, night.id, device, new URL(req.url).protocol === "https:");
     return res;
   }
   if (await rateLimited(ctx.env, `me:${await ctx.ipHash()}`)) return new NextResponse("Slow down a sec and try again.", { status: 429 });
@@ -34,7 +34,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
   res.headers.set("referrer-policy", "no-referrer");
   if (!device || !known) return res;
   const secure = url.protocol === "https:";
-  res.cookies.set(DEVICE_COOKIE, device, { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 60 * 60 * 24 * 365 });
+  await setDeviceCookies(res, ctx.night.id, device, secure);
   res.cookies.set(verifiedCookieName(ctx.night.id), await signVerified(ctx.env.AUTH_SECRET, ctx.night.id, device), {
     httpOnly: true,
     sameSite: "lax",

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { deleteMedia, deletePost } from "@/app/actions";
+import { deleteMedia, deletePost, resetShareLinks } from "@/app/actions";
 import { StoryBody } from "@/components/StoryBody";
 import { MEDIA_RE } from "@/lib/inline-media";
 import { PlaceholderBadge } from "@/components/PostCard";
@@ -36,7 +36,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   // Private write-ups don't leak their title or photos into link previews or search.
   if (post.private) {
     // A share link (?k=) gets the real title in its link preview; never indexed, never anywhere else.
-    if (!(await canOpenWithShareKey(env.AUTH_SECRET, post.id, (await searchParams).k))) return { title: "A private night", robots: { index: false, follow: false } };
+    if (!(await canOpenWithShareKey(env.AUTH_SECRET, post.id, post.share_epoch ?? 0, (await searchParams).k))) return { title: "A private night", robots: { index: false, follow: false } };
     return { title: post.title, description: post.dek ?? undefined, robots: { index: false, follow: false }, referrer: "no-referrer" };
   }
   return {
@@ -124,15 +124,15 @@ export default async function PostPage({ params, searchParams }: Props) {
   const device = await deviceId();
   if (
     post.private &&
-    !(await canOpenWithShareKey(env.AUTH_SECRET, post.id, (await searchParams).k)) &&
+    !(await canOpenWithShareKey(env.AUTH_SECRET, post.id, post.share_epoch ?? 0, (await searchParams).k)) &&
     !(await canReadPrivatePost(post.id, Boolean(member), device)) &&
     // The night's hosts, crew or not, can always read their own night's post.
     !(await hostsPostNight(await signedInEmail(), post.id))
   )
     notFound();
   // The night's full album sits at the bottom for people who were there, not for people who were just sent the post.
-  const album = (await isPostAttendee(env, post.id, Boolean(member), device)) ? await albumForPost(env, post.id) : null;
-  const shareUrl = `${await requestOrigin()}/posts/${post.slug}${post.private ? `?k=${await postShareKey(env.AUTH_SECRET, post.id)}` : ""}`;
+  const album = (await isPostAttendee(env, post, Boolean(member), device)) ? await albumForPost(env, post.id) : null;
+  const shareUrl = `${await requestOrigin()}/posts/${post.slug}${post.private ? `?k=${await postShareKey(env.AUTH_SECRET, post.id, post.share_epoch ?? 0)}` : ""}`;
   const section = sectionBySlug(post.section);
   const canEdit = await canEditPost(member, post);
   // Photos sit in a 2-up grid; with an odd count the first one runs full width so nothing is left hanging.
@@ -165,6 +165,17 @@ export default async function PostPage({ params, searchParams }: Props) {
         <ShareButton url={shareUrl} title={post.title} text={post.dek} />
         {post.private ? <p className="text-sm text-dim">Private post: anyone you send this link to can read it.</p> : null}
       </div>
+      {post.private && canEdit ? (
+        <form action={resetShareLinks} className="mt-1">
+          <input type="hidden" name="id" value={post.id} />
+          <ConfirmSubmit
+            message="Stop every share link sent so far? People who only got a shared link lose access. People from the night still get in through the party link."
+            className="mono tap -ml-2 text-dim underline underline-offset-4 hover:text-pink"
+          >
+            Reset share links
+          </ConfirmSubmit>
+        </form>
+      ) : null}
       {canEdit && (
         <p className="mt-2">
           <Link href={`/posts/${post.slug}/edit`} className="mono tap -ml-2 text-maize underline underline-offset-4 hover:text-ink">
@@ -256,7 +267,12 @@ export default async function PostPage({ params, searchParams }: Props) {
                   )}
                   <div className="flex items-center justify-between gap-1 pl-2 text-sm">
                     <span className="min-w-0 truncate text-dim">{m.caption ?? m.nickname ?? ""}</span>
-                    <SaveToPhotos src={src} kind={m.kind} label={`Save ${m.kind}${m.nickname ? ` from ${m.nickname}` : ""}`} />
+                    <span className="flex shrink-0 items-center">
+                      <Link href={`/takedown?post=${post.slug}&pick=${encodeURIComponent(`u:${m.r2_key}`)}`} className="mono inline-flex min-h-11 items-center px-2 text-dim hover:text-pink" aria-label="Ask for this to come down">
+                        Report
+                      </Link>
+                      <SaveToPhotos src={src} kind={m.kind} label={`Save ${m.kind}${m.nickname ? ` from ${m.nickname}` : ""}`} />
+                    </span>
                   </div>
                 </li>
               );

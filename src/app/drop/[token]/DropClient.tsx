@@ -835,9 +835,12 @@ function Account({ token, account, defaultName, count, photos }: { token: string
         else {
           setSaved({ nickname, body });
           setHasSaved(true);
+          const late = Boolean(r && "late" in r && r.late);
           setStatus((prev) => ({
             kind: "saved",
-            text: manual
+            text: late
+              ? "Saved. The draft was already written, so the host needs to rewrite it to include this. We've let them know."
+              : manual
               ? "Saved. You can keep editing until the post drops."
               : prev.kind === "restored" || prev.text?.startsWith("Brought back")
                 ? "Brought back what you were writing on this phone, and saved it."

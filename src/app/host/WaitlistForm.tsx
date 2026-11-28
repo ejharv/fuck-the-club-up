@@ -9,7 +9,7 @@ export function WaitlistForm({ siteKey }: { siteKey: string }) {
   if (state && "ok" in state) {
     return (
       <div role="status" className="mt-8 rounded-md border-2 border-dashed border-maize p-5">
-        <p className="display text-3xl text-maize">{state.again ? "Updated. You're still on it." : "You're on the list."}</p>
+        <p className="display text-3xl text-maize">You&apos;re on the list.</p>
         <p className="mt-2 text-lg leading-snug">We&apos;ll email you once, when hosting opens up. That&apos;s it. No newsletter.</p>
       </div>
     );

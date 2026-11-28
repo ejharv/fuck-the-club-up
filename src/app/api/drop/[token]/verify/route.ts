@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { closedResponse, dropContext, noStore } from "@/lib/drop-context";
-import { DEVICE_COOKIE, VERIFIED_TTL_MS, verifiedCookieName, rateLimited, signVerified, verifyTurnstile } from "@/lib/nights";
+import { setDeviceCookies, VERIFIED_TTL_MS, verifiedCookieName, rateLimited, signVerified, verifyTurnstile } from "@/lib/nights";
 
 /** Turnstile once per session; sets an anonymous device id and a signed "verified" cookie. */
 export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
@@ -16,7 +16,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const device = ctx.device ?? crypto.randomUUID();
   const res = NextResponse.json({ ok: true }, { headers: noStore });
   const secure = new URL(req.url).protocol === "https:";
-  res.cookies.set(DEVICE_COOKIE, device, { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 60 * 60 * 24 * 365 });
+  await setDeviceCookies(res, ctx.night.id, device, secure);
   res.cookies.set(verifiedCookieName(ctx.night.id), await signVerified(ctx.env.AUTH_SECRET, ctx.night.id, device), {
     httpOnly: true,
     sameSite: "lax",

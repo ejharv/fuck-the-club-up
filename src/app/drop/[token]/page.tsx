@@ -6,7 +6,7 @@ import { cf } from "@/lib/env";
 import { mediaUrl } from "@/lib/media-url";
 import { requestOrigin } from "@/lib/origin";
 import { formatDay } from "@/lib/format";
-import { deviceId, latestDraft, listAlbum, mePass, phaseOf } from "@/lib/nights";
+import { deviceIdFor, latestDraft, listAlbum, mePass, phaseOf } from "@/lib/nights";
 import { parseVenueJson } from "@/lib/venues";
 import { DropClient } from "./DropClient";
 import { StoryBody } from "@/components/StoryBody";
@@ -56,12 +56,14 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
   const droppedNight = await nightByToken(token);
   if (droppedNight?.status === "dropped" && droppedNight.post_id) {
     const env = await cf();
-    const device = await deviceId();
+    const device = await deviceIdFor(droppedNight.id);
     const allowedIn =
       !droppedNight.private_invite ||
       Boolean(device && (await env.DB.prepare("SELECT 1 FROM night_rsvps WHERE night_id = ? AND device_id = ? AND approved = 1").bind(droppedNight.id, device).first()));
-    const post = allowedIn ? await env.DB.prepare("SELECT slug FROM posts WHERE id = ?").bind(droppedNight.post_id).first<{ slug: string }>() : null;
-    if (post) redirect(`/posts/${post.slug}?a=${await postAttendeeKey(env.AUTH_SECRET, droppedNight.post_id)}`);
+    const post = allowedIn
+      ? await env.DB.prepare("SELECT slug, share_epoch FROM posts WHERE id = ?").bind(droppedNight.post_id).first<{ slug: string; share_epoch: number }>()
+      : null;
+    if (post) redirect(`/posts/${post.slug}?a=${await postAttendeeKey(env.AUTH_SECRET, droppedNight.post_id, post.share_epoch)}`);
   }
   const ctx = await dropContext(token);
   if (!ctx) return <Closed />;
@@ -88,7 +90,9 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
     night.album_open && allowed ? listAlbum(night.id) : Promise.resolve([]),
     latestDraft(night.id),
     DB.prepare("SELECT COUNT(*) AS n FROM night_accounts WHERE night_id = ?").bind(night.id).first<{ n: number }>(),
-    night.post_id ? DB.prepare("SELECT id, slug, private FROM posts WHERE id = ?").bind(night.post_id).first<{ id: string; slug: string; private: number }>() : null,
+    night.post_id
+      ? DB.prepare("SELECT id, slug, private, share_epoch FROM posts WHERE id = ?").bind(night.post_id).first<{ id: string; slug: string; private: number; share_epoch: number }>()
+      : null,
   ]);
 
   let review: { approvals: number; approvedByMe: boolean; notes: Array<{ nickname: string | null; body: string }> } | null = null;
@@ -135,6 +139,9 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
   // Once someone's in (RSVP'd or told their story), invite them onto the host waitlist.
   const joined = Boolean(verified && allowed && ((myRsvp && myRsvp.answer !== "cant") || mine));
   const hostPrompt = joined && !(await deviceOnWaitlist(DB, device)) ? waitlistLine(await hostWaitlistCount(DB)) : null;
+  // The personal link alone (no calendar details) also exists for people still waiting on a private
+  // night, so "Open in Safari" from an in-app browser keeps their request.
+  const mePath = device && verified && (myRsvp || mine) ? `/drop/${token}/me/${await mePass(env.AUTH_SECRET, night.id, device)}` : null;
   let me: { path: string; ics: string; google: string } | null = null;
   if (device && verified && allowed && (myRsvp || mine)) {
     const pass = await mePass(env.AUTH_SECRET, night.id, device);
@@ -216,7 +223,7 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
 
   return (
     <article className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-10">
-      <InAppNotice phase={phase} meUrl={me?.path ?? null} />
+      <InAppNotice phase={phase} meUrl={mePath} />
       <p className="mono text-pink">
         {phase === "invite" ? "You're invited" : phase === "live" ? "It's happening" : phase === "after" ? "The morning after" : "It dropped"}
       </p>
@@ -293,7 +300,7 @@ export default async function DropPage({ params }: { params: Promise<{ token: st
       {phase === "dropped" && post && !(asking && post.private) && (
         <Link
           // A private post's link carries its share key, so this browser remembers it can read it.
-          href={`/posts/${post.slug}${post.private && allowed ? `?k=${await postShareKey(env.AUTH_SECRET, post.id)}` : ""}`}
+          href={`/posts/${post.slug}${post.private && allowed ? `?k=${await postShareKey(env.AUTH_SECRET, post.id, post.share_epoch)}` : ""}`}
           className="mt-8 flex min-h-16 items-center justify-between gap-4 rounded-md border-2 border-dashed border-maize p-5 text-lg hover:bg-night-2"
         >
           <span className="min-w-0">The story is up.</span>

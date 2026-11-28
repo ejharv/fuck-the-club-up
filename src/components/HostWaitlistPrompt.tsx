@@ -28,7 +28,7 @@ export function HostWaitlistPrompt({ token, nickname, emailHint, line }: { token
   if (state && "ok" in state) {
     return (
       <section role="status" className="mt-8 rounded-md border-2 border-dashed border-maize p-4 sm:p-5">
-        <p className="display text-2xl text-maize">{state.again ? "You were already on it." : "You're on the host list."}</p>
+        <p className="display text-2xl text-maize">You&apos;re on the host list.</p>
         <p className="mt-1 text-dim">We&apos;ll email you once, when hosting opens up.</p>
       </section>
     );

@@ -10,6 +10,7 @@ import { formatDay } from "@/lib/format";
 import { getNight, latestDraft, parseVenues, phaseOf } from "@/lib/nights";
 import { canManageNight, nightRole } from "@/lib/hosting";
 import { signedInEmail } from "@/lib/session";
+import { signOutAction } from "@/app/actions";
 import { LIMITS } from "@/lib/synthesis";
 import { NightAdmin } from "./NightAdmin";
 
@@ -26,7 +27,20 @@ export default async function NightAdminPage({
   const { id } = await params;
   if (!(await signedInEmail())) redirect(`/login?next=/nights/${id}`);
   const access = await nightRole(id);
-  if (!access) redirect("/");
+  if (!access) {
+    const email = await signedInEmail();
+    return (
+      <section className="mx-auto max-w-2xl px-4 pt-12 sm:px-6">
+        <h1 className="display text-[clamp(2.5rem,10vw,4.5rem)]">Not your night (on this account)</h1>
+        <p className="mt-4 text-lg leading-snug">
+          You&apos;re signed in as <strong className="break-all">{email}</strong>, which isn&apos;t a host of this night. If a host added you with another Google account, sign out and back in with that one.
+        </p>
+        <form action={signOutAction} className="mt-6">
+          <button className="inline-flex min-h-12 items-center rounded-full border border-ink px-6 font-bold hover:border-maize hover:text-maize">Sign out</button>
+        </form>
+      </section>
+    );
+  }
   const night = await getNight(id);
   if (!night) notFound();
   await searchParams;
@@ -84,7 +98,7 @@ export default async function NightAdminPage({
         <p className="mt-4 rounded-md border-2 border-dashed border-maize p-4">
           Dropped.{" "}
           <Link href={`/posts/${post.slug}`} className="font-bold text-maize underline underline-offset-4">See the post</Link>
-          {" "}(edit it there).
+          {" "}(crew who hosted can edit it there).
         </p>
       )}
       <NightAdmin
