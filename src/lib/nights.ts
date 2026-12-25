@@ -34,6 +34,7 @@ export type Night = {
   drop_fields: string | null;
   generations: number;
   generating_since: string | null;
+  edit_generations: number;
   post_id: string | null;
   created_at: string;
 };
@@ -65,7 +66,7 @@ export type Draft = {
 };
 
 const NIGHT_COLUMNS = `id, created_by, private_invite, private_post, name, night_of, opens_at, closes_at, invite_details, location_text, dress_code, venues, capacity, max_plus_ones, invite_rules, invite_media_key, invite_media_kind, og_key, og_sig, status, max_files, max_bytes, per_device_files, album_open,
-  drop_at, drop_fields, generations, generating_since, post_id, created_at`;
+  drop_at, drop_fields, generations, generating_since, edit_generations, post_id, created_at`;
 
 export async function getNight(id: string): Promise<Night | null> {
   const { DB } = await cf();
@@ -120,7 +121,7 @@ export async function listAlbum(nightId: string): Promise<NightUpload[]> {
   const { DB } = await cf();
   const { results } = await DB.prepare(
     `SELECT r2_key, kind, content_type, size, nickname, device_id, decision, caption, is_cover, created_at
-       FROM night_uploads WHERE night_id = ? AND uploaded = 1 ORDER BY created_at`,
+       FROM night_uploads WHERE night_id = ? AND uploaded = 1 ORDER BY is_edit DESC, created_at`,
   )
     .bind(nightId)
     .all<NightUpload>();

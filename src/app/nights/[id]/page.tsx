@@ -11,6 +11,8 @@ import { getNight, latestDraft, parseVenues, phaseOf } from "@/lib/nights";
 import { canManageNight, nightRole } from "@/lib/hosting";
 import { signedInEmail } from "@/lib/session";
 import { LIMITS } from "@/lib/synthesis";
+import { EDIT_LIMITS } from "@/lib/edit-writer";
+import type { EditPlan } from "@/lib/edit-plan";
 import { NightAdmin } from "./NightAdmin";
 
 export const dynamic = "force-dynamic";
@@ -37,10 +39,10 @@ export default async function NightAdminPage({
 
   const [uploads, accounts, rsvps, draft, post, hosts] = await Promise.all([
     DB.prepare(
-      "SELECT r2_key, kind, nickname, decision, caption, is_cover, size FROM night_uploads WHERE night_id = ? AND uploaded = 1 ORDER BY created_at",
+      "SELECT r2_key, kind, nickname, decision, caption, is_cover, is_edit, size FROM night_uploads WHERE night_id = ? AND uploaded = 1 ORDER BY created_at",
     )
       .bind(id)
-      .all<{ r2_key: string; kind: string; nickname: string | null; decision: string; caption: string | null; is_cover: number; size: number }>(),
+      .all<{ r2_key: string; kind: string; nickname: string | null; decision: string; caption: string | null; is_cover: number; is_edit: number; size: number }>(),
     DB.prepare("SELECT device_id, nickname, body, updated_at FROM night_accounts WHERE night_id = ? ORDER BY updated_at")
       .bind(id)
       .all<{ device_id: string; nickname: string; body: string; updated_at: string }>(),
@@ -57,6 +59,8 @@ export default async function NightAdminPage({
   const guestSongs = await DB.prepare("SELECT id, title, artist, NULL AS url FROM night_songs WHERE night_id = ? ORDER BY created_at")
     .bind(id)
     .all<{ id: string; title: string; artist: string | null; url: string | null }>();
+
+  const edit = await DB.prepare("SELECT plan FROM night_edits WHERE night_id = ? ORDER BY version DESC LIMIT 1").bind(id).first<{ plan: string }>();
 
   let review = { approvals: 0, notes: [] as Array<{ nickname: string | null; body: string }> };
   if (draft) {
@@ -142,6 +146,7 @@ export default async function NightAdminPage({
         }
         review={review}
         venues={parseVenues(night.venues)}
+        edit={{ plan: edit ? (JSON.parse(edit.plan) as EditPlan) : null, used: night.edit_generations, max: EDIT_LIMITS.perNight }}
       />
     </section>
   );
