@@ -705,6 +705,7 @@ function Uploader({ token, defaultName }: { token: string; defaultName: string }
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 accent-[var(--maize)]" />
         <span>Everyone in these is cool with them going up, and I&apos;m 21+.</span>
       </label>
+      <p className="mt-2 text-sm text-dim">A host can have AI cut the night&apos;s photos and videos into a funny video. Leave out anything you wouldn&apos;t want in it.</p>
 
       <label
         ref={pick}

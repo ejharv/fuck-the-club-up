@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import type { Draft, NightStatus, Phase } from "@/lib/nights";
 import { HOUSE_RULES } from "@/lib/sections";
 import { InviteCard } from "@/components/InviteCard";
@@ -15,6 +15,9 @@ import { DraftRestore, DraftSavedNote } from "@/components/DraftRestore";
 import { songsFromLines, songsToLines, type Song } from "@/lib/tracks";
 import type { Venue } from "@/lib/venues";
 import { KeepForm } from "@/components/KeepForm";
+import type { EditPlan } from "@/lib/edit-plan";
+import { btnGhost, btnMaize, btnMaizeOutline, textBtn } from "./buttons";
+import { EditMaker } from "./EditMaker";
 import {
   addAdminNote,
   bulkDecision,
@@ -43,16 +46,10 @@ import {
   type AdminResult,
 } from "../actions";
 
-type Upload = { r2_key: string; kind: string; nickname: string | null; decision: string; caption: string | null; is_cover: number; size: number; src: string };
+type Upload = { r2_key: string; kind: string; nickname: string | null; decision: string; caption: string | null; is_cover: number; is_edit: number; size: number; src: string };
 
 const timeFmt = (iso: string) =>
   new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Detroit" });
-
-// Shared button looks. Every tap target is at least 44px tall.
-const btnGhost = "inline-flex min-h-11 items-center justify-center rounded-full border border-ink px-4 text-sm font-bold hover:border-maize hover:text-maize disabled:opacity-50";
-const btnMaize = "inline-flex min-h-11 items-center justify-center rounded-full bg-maize px-5 font-bold text-night hover:bg-ink disabled:opacity-50";
-const btnMaizeOutline = "inline-flex min-h-11 items-center justify-center rounded-full border border-maize px-5 font-bold text-maize disabled:opacity-50";
-const textBtn = "inline-flex min-h-11 items-center px-2 text-sm text-dim underline underline-offset-4 hover:text-pink";
 
 function useRun() {
   const router = useRouter();
@@ -338,7 +335,7 @@ function VenuesPanel({ nightId, venues }: { nightId: string; venues: Venue[] }) 
   const [saved, setSaved] = useState(false);
   const named = venues.filter((v) => v.name).length;
   return (
-    <Panel id="places" step={5} title="Places you went" meta={named ? `${named} saved` : "None saved"}>
+    <Panel id="places" step={6} title="Places you went" meta={named ? `${named} saved` : "None saved"}>
       <p className="text-dim">Name, website, and whether it was for partying or eating. Place names in the draft link to these websites, and when the night drops they show up on the Places tab, linked back to this night.</p>
       <div className="mt-4">
         <VenuesEditor rows={rows} setRows={setRows} onChange={() => setSaved(false)} />
@@ -691,7 +688,7 @@ function DraftPanel({
   return (
     <Panel
       id="draft"
-      step={6}
+      step={7}
       title={draft ? `Draft, version ${draft.version}` : "The draft"}
       tone="maize"
       meta={draft ? `${review.approvals} of ${accountCount} approved · ${review.notes.length} ${review.notes.length === 1 ? "note" : "notes"}` : "Not written yet"}
@@ -844,7 +841,7 @@ function PublishPanel({ nightId, draft, status, dropAt, kept, approvals, account
   return (
     <Panel
       id="drop"
-      step={7}
+      step={8}
       title="Drop it"
       tone="maize"
       meta={scheduled && dropAt ? `Scheduled ${timeFmt(dropAt)}` : `Version ${draft.version} · ${kept} ${kept === 1 ? "file" : "files"} · ${allApproved ? "all approved" : `${approvals} of ${accountCount} approved`}`}
@@ -907,8 +904,17 @@ export function NightAdmin(props: {
   draftBody: ReactNode;
   review: { approvals: number; notes: Array<{ nickname: string | null; body: string }> };
   venues: Venue[];
+  edit: { plan: EditPlan | null; used: number; max: number };
 }) {
   const { night } = props;
+  const footage = useMemo(
+    () =>
+      props.uploads.flatMap((u) =>
+        !u.is_edit && u.decision !== "toss" && (u.kind === "photo" || u.kind === "video") ? [{ id: uploadShortId(u.r2_key), kind: u.kind as "photo" | "video", src: u.src }] : [],
+      ),
+    [props.uploads],
+  );
+  const savedEdit = props.uploads.some((u) => u.is_edit);
   const dropped = night.status === "dropped" || (night.status === "dropping" && night.hasPost);
   const stuck = night.status === "dropping" && !night.hasPost;
   const { pending, run } = useRun();
@@ -923,13 +929,14 @@ export function NightAdmin(props: {
     { id: "guests", n: 2, label: "Guests", value: String(guestHeadcount), done: guestHeadcount > 0 },
     { id: "accounts", n: 3, label: "Stories", value: String(accountCount), done: accountCount > 0 },
     { id: "photos", n: 4, label: "Photos", value: props.uploads.length ? `${kept}/${props.uploads.length}` : "0", done: props.uploads.length > 0 && undecided === 0 },
+    { id: "edit", n: 5, label: "Edit", done: props.uploads.some((u) => u.is_edit) },
     ...(!dropped
       ? [
-          { id: "places", n: 5, label: "Places", value: String(props.venues.filter((v) => v.name).length), done: props.venues.some((v) => v.name) },
-          { id: "draft", n: 6, label: "Draft", value: props.draft ? `v${props.draft.version} · ${approvals}/${accountCount} ok` : undefined, done: !!props.draft && accountCount > 0 && approvals >= accountCount },
+          { id: "places", n: 6, label: "Places", value: String(props.venues.filter((v) => v.name).length), done: props.venues.some((v) => v.name) },
+          { id: "draft", n: 7, label: "Draft", value: props.draft ? `v${props.draft.version} · ${approvals}/${accountCount} ok` : undefined, done: !!props.draft && accountCount > 0 && approvals >= accountCount },
         ]
       : []),
-    ...(!dropped && props.draft ? [{ id: "drop", n: 7, label: night.dropAt && night.status !== "dropping" ? "Scheduled" : "Drop" }] : []),
+    ...(!dropped && props.draft ? [{ id: "drop", n: 8, label: night.dropAt && night.status !== "dropping" ? "Scheduled" : "Drop" }] : []),
   ];
   // The one step that needs attention next.
   const next = dropped
@@ -970,6 +977,9 @@ export function NightAdmin(props: {
       {!dropped && <GuestsPanel nightId={night.id} rsvps={props.rsvps} limits={props.guestLimits} />}
       <AccountsPanel nightId={night.id} accounts={props.accounts} rsvps={props.rsvps} />
       <UploadsPanel nightId={night.id} uploads={props.uploads} dropped={dropped} />
+      <Panel id="edit" step={5} title="The edit" meta={savedEdit ? "In the album" : props.edit.plan ? "Made, not in the album yet" : "Not made yet"}>
+        <EditMaker nightId={night.id} uploads={footage} savedPlan={props.edit.plan} used={props.edit.used} max={props.edit.max} dropped={dropped} hasSaved={savedEdit} />
+      </Panel>
       {!dropped && props.guestPlaces.length > 0 && <GuestPlacesPanel nightId={night.id} places={props.guestPlaces} />}
       {!dropped && <VenuesPanel nightId={night.id} venues={props.venues} />}
       {!dropped && props.guestSongs.length > 0 && <GuestSongsPanel nightId={night.id} songs={props.guestSongs} />}

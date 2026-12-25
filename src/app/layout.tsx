@@ -23,7 +23,7 @@ const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["lati
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "Fuck The Club Up", template: "%s | Fuck The Club Up" },
-  description: "Going out: the nights, the places, and the stories that turned into lore.",
+  description: "Going out: the nights, the places, and the stories nobody can agree on.",
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
