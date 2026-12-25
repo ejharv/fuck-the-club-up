@@ -30,8 +30,13 @@ export type SiteContent = {
 export const DEFAULT_CONTENT: SiteContent = {
   homeKicker: "After dark · est. 2026",
   homeLede: "The nights, the places, and the stories nobody can agree on. Told by the people who remember them.",
-  aboutBody:
-    "Fuck The Club Up is a blog about going out in college and right after it: the nights, the places, and the stories nobody can agree on. Wherever the night goes.\n\nIt's written by a crew of friends recapping the weekend the way they would at brunch: loud, specific, and roasting themselves first.",
+  aboutBody: [
+    "Fuck The Club Up is a blog about going out in college and right after it: the nights, the places, and the stories nobody can agree on. Wherever the night goes.",
+    "It's written by a crew of friends recapping the weekend the way they would at brunch: loud, specific, and roasting themselves first.",
+    "## How a night becomes a post",
+    "1. **One link goes in the group chat.** It starts as the invite. No app and no account: just a name or a nickname.\n2. **Everyone adds to it.** Once the party starts, the same link takes photos, videos and each person's side of the story, however well they remember it.\n3. **AI writes the first draft.** It reads everyone's stories and photo captions and weaves them into one recap. When two people swear it happened differently, both versions make it in. It's told to use the names people picked for themselves, give everyone else a nickname, and not make things up.\n4. **The people who were there fix it.** They read the draft on that same link, leave notes on what it got wrong, and approve it when it's right. The notes can go back in for a rewrite, or someone edits it by hand.\n5. **A person hits publish.** A host or admin picks the photos and decides what goes up and when. The AI never posts anything on its own.",
+    "Some posts skip all that: crew members also write their own from scratch, with AI help if they want it. And if something about you is up and you'd rather it wasn't, every post has a takedown link.",
+  ].join("\n\n"),
   houseRules: HOUSE_RULES.map((r) => ({ title: r.title, text: r.text })),
   storyTitle: "Got a story?",
   storyBody: "Send us the night. We change the names, keep the chaos.",
