@@ -1,6 +1,6 @@
 # Concept
 
-**Fuck The Club Up** is a blog about going out in college and right after it: the nights, the places, and the stories that turned into lore. Ann Arbor first.
+**Fuck The Club Up** is a blog about going out in college and right after it: the nights, the places, and the stories nobody can agree on. Ann Arbor first.
 
 ## Voice
 - Your funniest friend recapping the weekend at brunch.
