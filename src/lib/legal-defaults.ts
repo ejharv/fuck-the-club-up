@@ -3,7 +3,7 @@
  * does. Admins can edit both on /site; these are the fallbacks.
  * Not legal advice: have someone qualified review them as the site grows.
  */
-export const LEGAL_UPDATED = "November 24, 2026";
+export const LEGAL_UPDATED = "December 25, 2026";
 
 export const DEFAULT_PRIVACY = `Fuck The Club Up ("we", "us") runs fucktheclubup.com, a blog where a crew of friends posts stories, photos and videos from nights out. This policy explains what we collect and what we do with it. We keep it short because we collect very little.
 
@@ -27,6 +27,7 @@ Photos are re-encoded in your browser before upload, which removes location and 
 
 - To run the site: show the invite, collect the night's photos and stories, and publish posts.
 - To write drafts: everyone's accounts of a night (nicknames only, never the party address) are sent to an AI model through Amazon Web Services (Bedrock) to draft the post. People who were there review every draft before an admin publishes anything.
+- To make a night's video edit, if a host asks for one: small previews of that night's photos and still frames from its videos, with their captions, nicknames and accounts, are sent to the same AI model, which picks the shots and writes the jokes. The original files aren't sent, and the video itself is put together in the host's browser. The host watches it before anyone else can.
 - To keep the site safe: bot checks, rate limits and takedowns.
 
 We don't sell your data, we don't run ads, and we don't use third-party analytics or tracking.
@@ -35,7 +36,7 @@ We don't sell your data, we don't run ads, and we don't use third-party analytic
 
 - **Cloudflare** hosts the site, stores the database and files, and runs the bot check (Turnstile).
 - **Google** handles sign-in for crew members.
-- **Amazon Web Services (Bedrock)** runs the AI model that writes drafts. Per AWS, prompts aren't used to train models.
+- **Amazon Web Services (Bedrock)** runs the AI model that writes drafts and plans video edits. Per AWS, prompts aren't used to train models.
 - **Amazon Web Services (SES)** sends the optional party emails.
 - Embedded players (**YouTube, Spotify, SoundCloud**) load from those services and follow their own privacy policies.
 
@@ -85,7 +86,7 @@ Don't post anything that's illegal, that you don't have the right to share, or t
 
 ## Your content
 
-You keep ownership of what you upload and write. By submitting it, you give us permission to store it, edit it (including using AI to merge it into a post), and publish it on the site and its link previews. You can ask us to take it down at any time with the takedown link on any post.
+You keep ownership of what you upload and write. By submitting it, you give us permission to store it, edit it (including using AI to merge it into a post or cut it into a video), and publish it on the site and its link previews. You can ask us to take it down at any time with the takedown link on any post.
 
 ## AI-written drafts
 

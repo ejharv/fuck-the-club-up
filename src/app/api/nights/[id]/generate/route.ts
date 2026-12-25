@@ -52,7 +52,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   let succeeded = false;
   try {
     const { results: captions } = await env.DB.prepare(
-      "SELECT nickname, kind, caption FROM night_uploads WHERE night_id = ? AND uploaded = 1 AND decision != 'toss' AND caption IS NOT NULL AND caption != '' ORDER BY created_at",
+      "SELECT nickname, kind, caption FROM night_uploads WHERE night_id = ? AND uploaded = 1 AND decision != 'toss' AND is_edit = 0 AND caption IS NOT NULL AND caption != '' ORDER BY created_at",
     )
       .bind(id)
       .all<{ nickname: string | null; kind: string; caption: string }>();

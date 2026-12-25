@@ -9,7 +9,7 @@ export type ConverseTool = { name: string; description: string; schema: Record<s
 
 export async function converseWithTool<T>(
   env: CloudflareEnv,
-  { system, user, tool, maxTokens = 3000 }: { system: string; user: string; tool: ConverseTool; maxTokens?: number },
+  { system, user, images = [], tool, maxTokens = 3000 }: { system: string; user: string; /** Base64 JPEGs, shown before the text. */ images?: string[]; tool: ConverseTool; maxTokens?: number },
 ): Promise<{ input: T; usage: { inputTokens: number; outputTokens: number } }> {
   const keys = env as unknown as { BEDROCK_ACCESS_KEY_ID?: string; BEDROCK_SECRET_ACCESS_KEY?: string };
   if (!keys.BEDROCK_ACCESS_KEY_ID || !keys.BEDROCK_SECRET_ACCESS_KEY) {
@@ -28,7 +28,7 @@ export async function converseWithTool<T>(
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       system: [{ text: system }],
-      messages: [{ role: "user", content: [{ text: user }] }],
+      messages: [{ role: "user", content: [...images.map((bytes) => ({ image: { format: "jpeg", source: { bytes } } })), { text: user }] }],
       inferenceConfig: { maxTokens, temperature: 0.9 },
       toolConfig: {
         tools: [{ toolSpec: { name: tool.name, description: tool.description, inputSchema: { json: tool.schema } } }],
@@ -40,7 +40,7 @@ export async function converseWithTool<T>(
     const text = await res.text();
     console.error("Bedrock error", res.status, text.slice(0, 500));
     if (res.status === 429) throw new BedrockError("The writer is busy right now. Try again in a minute.");
-    throw new BedrockError("Couldn't write the draft. Try again, and check the Bedrock setup if it keeps failing.");
+    throw new BedrockError("That didn't work. Try again, and check the Bedrock setup if it keeps failing.");
   }
   const data = (await res.json()) as {
     output?: { message?: { content?: Array<{ toolUse?: { name: string; input: T } }> } };
@@ -48,7 +48,7 @@ export async function converseWithTool<T>(
     stopReason?: string;
   };
   const use = data.output?.message?.content?.find((c) => c.toolUse?.name === tool.name)?.toolUse;
-  if (!use) throw new BedrockError("The reply came back in the wrong shape. Try again.");
+  if (!use || data.stopReason === "max_tokens") throw new BedrockError("The reply came back in the wrong shape. Try again.");
   return { input: use.input, usage: data.usage ?? { inputTokens: 0, outputTokens: 0 } };
 }
 
