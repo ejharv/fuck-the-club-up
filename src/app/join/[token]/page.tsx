@@ -57,7 +57,7 @@ export default async function JoinPage({ params, searchParams }: Props) {
         )}
       </h1>
       <p className="mt-6 text-lg leading-snug">
-        Fuck The Club Up is our blog about nights out: the parties, the bars, the food after, and the stories that turned into lore, written by the people who were there.
+        Fuck The Club Up is our blog about nights out: the parties, the bars, the food after, and the stories nobody can agree on, written by the people who were there.
       </p>
 
       <section aria-labelledby="how-h" className="mt-8 rounded-md border border-line bg-night-2 p-4 sm:p-5">

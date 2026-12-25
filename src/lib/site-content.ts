@@ -29,9 +29,9 @@ export type SiteContent = {
 
 export const DEFAULT_CONTENT: SiteContent = {
   homeKicker: "After dark · est. 2026",
-  homeLede: "The nights, the places, and the stories that turned into lore. Told by the people who remember them.",
+  homeLede: "The nights, the places, and the stories nobody can agree on. Told by the people who remember them.",
   aboutBody:
-    "Fuck The Club Up is a blog about going out in college and right after it: the nights, the places, and the stories that turned into lore. Wherever the night goes.\n\nIt's written by a crew of friends recapping the weekend the way they would at brunch: loud, specific, and roasting themselves first.",
+    "Fuck The Club Up is a blog about going out in college and right after it: the nights, the places, and the stories nobody can agree on. Wherever the night goes.\n\nIt's written by a crew of friends recapping the weekend the way they would at brunch: loud, specific, and roasting themselves first.",
   houseRules: HOUSE_RULES.map((r) => ({ title: r.title, text: r.text })),
   storyTitle: "Got a story?",
   storyBody: "Send us the night. We change the names, keep the chaos.",
