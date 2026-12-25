@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { GUEST_MAX_BYTES } from "@/lib/drop";
+import { publishEditFile } from "@/lib/edit-post";
 import { cf } from "@/lib/env";
 import { nightRole } from "@/lib/hosting";
 import { ALLOWED_TYPES } from "@/lib/media-rules";
@@ -45,10 +46,11 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   if (night.status === "dropping") return bad("This night is dropping right now. Try again in a minute.", 409);
   const body = (await req.json().catch(() => null)) as { key?: unknown } | null;
   const key = typeof body?.key === "string" ? body.key : "";
-  const row = await env.DB.prepare("SELECT content_type FROM night_uploads WHERE r2_key = ? AND night_id = ? AND is_edit = 1 AND uploaded = 0")
+  const row = await env.DB.prepare("SELECT content_type, uploaded FROM night_uploads WHERE r2_key = ? AND night_id = ? AND is_edit = 1")
     .bind(key, id)
-    .first<{ content_type: string }>();
+    .first<{ content_type: string; uploaded: number }>();
   if (!row) return bad("Unknown upload.", 404);
+  if (row.uploaded) return NextResponse.json({ ok: true }); // a retry of one that already worked
   const head = await env.INBOX.head(key);
   if (!head || head.httpMetadata?.contentType?.toLowerCase() !== row.content_type || head.size > GUEST_MAX_BYTES.video) {
     if (head) await env.INBOX.delete(key);
@@ -56,16 +58,23 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     return bad("That upload didn't come through right. Try it again.", 422);
   }
 
-  // One edit per night. The new one keeps the old one's keep/toss choice.
+  // One edit per night. The new one keeps the old one's keep/toss choice, and its place in the post.
   const { results: old } = await env.DB.prepare(
-    "SELECT r2_key, decision FROM night_uploads WHERE night_id = ? AND is_edit = 1 AND uploaded = 1 ORDER BY created_at DESC",
+    "SELECT r2_key, decision, copied_key FROM night_uploads WHERE night_id = ? AND is_edit = 1 AND uploaded = 1 ORDER BY created_at DESC",
   )
     .bind(id)
-    .all<{ r2_key: string; decision: string }>();
+    .all<{ r2_key: string; decision: string; copied_key: string | null }>();
+  const oldCopy = night.post_id ? (old.find((o) => o.copied_key)?.copied_key ?? null) : null;
+  const inPost = oldCopy ? await env.DB.prepare("SELECT id FROM media WHERE post_id = ? AND r2_key = ?").bind(night.post_id, oldCopy).first<{ id: string }>() : null;
+  const copy = inPost ? await publishEditFile(env, key, row.content_type) : null;
   await env.DB.batch([
-    env.DB.prepare("UPDATE night_uploads SET uploaded = 1, size = ?, decision = ? WHERE r2_key = ?").bind(head.size, old[0]?.decision ?? "pending", key),
+    env.DB.prepare("UPDATE night_uploads SET uploaded = 1, size = ?, decision = ?, copied_key = ? WHERE r2_key = ?").bind(head.size, old[0]?.decision ?? "pending", copy, key),
+    ...(inPost && copy
+      ? [env.DB.prepare("UPDATE media SET r2_key = ?, content_type = ?, caption = (SELECT caption FROM night_uploads WHERE r2_key = ?) WHERE id = ?").bind(copy, row.content_type, key, inPost.id)]
+      : []),
     ...old.map((o) => env.DB.prepare("DELETE FROM night_uploads WHERE r2_key = ?").bind(o.r2_key)),
   ]);
   if (old.length) await env.INBOX.delete(old.map((o) => o.r2_key));
+  if (copy && oldCopy) await env.MEDIA.delete(oldCopy);
   return NextResponse.json({ ok: true });
 }

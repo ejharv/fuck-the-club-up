@@ -139,12 +139,14 @@ export async function scanUploads(uploads: EditUpload[], onProgress: (done: numb
       const w = t.image.width * k;
       const h = t.image.height * k;
       g.drawImage(t.image, x + (cell - w) / 2, y + (cell - h) / 2, w, h);
+      t.image.width = t.image.height = 0; // phones cap canvas memory: give it back right away
       g.fillStyle = "#ffcb05";
       g.fillRect(x, y, g.measureText(t.label).width + size * 0.7, size * 1.4);
       g.fillStyle = "#000";
       g.fillText(t.label, x + size * 0.35, y + size * 0.75);
     });
     sheets.push(c.toDataURL("image/jpeg", 0.72).split(",")[1]);
+    c.width = c.height = 0;
   }
   return { files, sheets, unreadable: uploads.length - files.length };
 }

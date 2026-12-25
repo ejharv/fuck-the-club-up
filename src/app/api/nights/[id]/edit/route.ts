@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { NextResponse } from "next/server";
 import { BedrockError } from "@/lib/bedrock";
 import type { EditPlan } from "@/lib/edit-plan";
@@ -6,6 +7,8 @@ import { cf } from "@/lib/env";
 import { nightRole } from "@/lib/hosting";
 import { uploadShortId } from "@/lib/inline-media";
 import { getNight } from "@/lib/nights";
+
+const LOCK_MS = 5 * 60 * 1000;
 
 const bad = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
@@ -54,38 +57,73 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     env.DB.prepare("SELECT version, plan FROM night_edits WHERE night_id = ? ORDER BY version DESC LIMIT 1").bind(id).first<{ version: number; plan: string }>(),
   ]);
 
-  // Take the lock (stale after 5 minutes in case a request died).
-  const stale = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+  // Take the lock (stale after 5 minutes in case a request died). A request that died never gave
+  // its turn back, so taking over its lock doesn't use up another one.
+  const stale = new Date(Date.now() - LOCK_MS).toISOString();
   const lock = await env.DB.prepare(
-    "UPDATE nights SET edit_since = ?, edit_generations = edit_generations + 1 WHERE id = ? AND (edit_since IS NULL OR edit_since < ?)",
+    "UPDATE nights SET edit_generations = edit_generations + (edit_since IS NULL), edit_since = ? WHERE id = ? AND (edit_since IS NULL OR edit_since < ?)",
   )
     .bind(new Date().toISOString(), id, stale)
     .run();
-  if (!lock.meta.changes) return bad("An edit is already being cut. Hang tight.", 409);
+  if (!lock.meta.changes) return bad("An edit is already being cut, or the last one got cut off. Try again in 5 minutes.", 409);
 
-  let succeeded = false;
-  try {
-    const prompt = buildEditPrompt({
-      nightName: night.name,
-      files,
-      accounts,
-      previous: last ? (JSON.parse(last.plan) as EditPlan) : null,
-      request: typeof body?.request === "string" ? body.request.trim() : "",
-    });
-    const plan = await writeEdit(env, prompt, sheets, files);
-    if (!plan.shots.length) throw new BedrockError("The edit came back empty. Try again.");
-    await env.DB.prepare("INSERT INTO night_edits (night_id, version, plan, created_at) VALUES (?, ?, ?, ?)")
-      .bind(id, (last?.version ?? 0) + 1, JSON.stringify(plan), new Date().toISOString())
-      .run();
-    succeeded = true;
-    return NextResponse.json({ plan, version: (last?.version ?? 0) + 1 }, { headers: { "cache-control": "no-store" } });
-  } catch (e) {
-    if (e instanceof BedrockError) return bad(e.message, 502);
-    throw e;
-  } finally {
-    // Release the lock; a failed call doesn't use up one of the night's edits.
-    await env.DB.prepare(`UPDATE nights SET edit_since = NULL${succeeded ? "" : ", edit_generations = MAX(edit_generations - 1, 0)"} WHERE id = ?`)
-      .bind(id)
-      .run();
-  }
+  const cut = async (): Promise<{ plan: EditPlan; version: number } | { error: string }> => {
+    let succeeded = false;
+    try {
+      const prompt = buildEditPrompt({
+        nightName: night.name,
+        files,
+        accounts,
+        previous: last ? (JSON.parse(last.plan) as EditPlan) : null,
+        request: typeof body?.request === "string" ? body.request.trim() : "",
+      });
+      const plan = await writeEdit(env, prompt, sheets, files);
+      if (!plan.shots.length) return { error: "The edit came back empty. Try again." };
+      const version = (last?.version ?? 0) + 1;
+      await env.DB.prepare("INSERT INTO night_edits (night_id, version, plan, created_at) VALUES (?, ?, ?, ?)")
+        .bind(id, version, JSON.stringify(plan), new Date().toISOString())
+        .run();
+      succeeded = true;
+      return { plan, version };
+    } catch (e) {
+      if (e instanceof BedrockError) return { error: e.message };
+      console.error("edit failed", e);
+      return { error: "Couldn't cut the edit. Try again." };
+    } finally {
+      // Release the lock; a failed call doesn't use up one of the night's edits.
+      await env.DB.prepare(`UPDATE nights SET edit_since = NULL${succeeded ? "" : ", edit_generations = MAX(edit_generations - 1, 0)"} WHERE id = ?`)
+        .bind(id)
+        .run();
+    }
+  };
+
+  // The model takes a minute or two, and phones drop a connection that stays silent that long. Send a
+  // space every few seconds (JSON ignores it), then the answer. Errors past here are in the body.
+  const work = cut();
+  (await getCloudflareContext({ async: true })).ctx.waitUntil(work);
+  const enc = new TextEncoder();
+  let beat: ReturnType<typeof setInterval> | undefined;
+  const stream = new ReadableStream<Uint8Array>({
+    async start(out) {
+      const send = (s: string) => {
+        try {
+          out.enqueue(enc.encode(s));
+        } catch {
+          clearInterval(beat); // they left
+        }
+      };
+      send(" ");
+      beat = setInterval(() => send(" "), 8000);
+      const result = await work.catch(() => ({ error: "Couldn't cut the edit. Try again." }));
+      clearInterval(beat);
+      send(JSON.stringify(result));
+      try {
+        out.close();
+      } catch {
+        // already closed
+      }
+    },
+    cancel: () => clearInterval(beat),
+  });
+  return new Response(stream, { headers: { "content-type": "application/json", "cache-control": "no-store, no-transform" } });
 }

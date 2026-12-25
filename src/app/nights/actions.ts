@@ -1,5 +1,6 @@
 "use server";
 
+import { setEditInPost } from "@/lib/edit-post";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { encryptText, randomToken, sha256Hex } from "@/lib/crypto";
@@ -206,6 +207,20 @@ export async function bulkDecision(nightId: string, keys: string[], decision: "k
     if (list.length) {
       await env.DB.batch(list.map((k) => env.DB.prepare("UPDATE night_uploads SET decision = ? WHERE r2_key = ? AND night_id = ?").bind(decision, k, night.id)));
     }
+    revalidatePath(`/nights/${night.id}`);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Puts the night's saved edit in its post, or takes it out. Works before and after the drop. */
+export async function putEditInPost(nightId: string, on: boolean): Promise<AdminResult> {
+  try {
+    const { env, night } = await adminNight(nightId);
+    if (night.status === "dropping") return { error: "This night is dropping right now. Try again in a minute." };
+    const res = await setEditInPost(env, night, on === true);
+    if ("error" in res) return res;
     revalidatePath(`/nights/${night.id}`);
     return { ok: true };
   } catch (e) {

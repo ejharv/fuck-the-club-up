@@ -6,10 +6,23 @@ import { buildTimeline, timelineSeconds, type EditPlan } from "@/lib/edit-plan";
 import { scanUploads, type EditUpload } from "@/lib/edit-media";
 import { EDIT_H, EDIT_W, EditPlayer, loadStills, recordType, type Stills } from "@/lib/edit-player";
 import { putWithProgress } from "@/lib/scrub-photo";
+import { putEditInPost } from "../actions";
 import { btnGhost, btnMaize, btnMaizeOutline } from "./buttons";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const files = (n: number) => `${n} ${n === 1 ? "file" : "files"}`;
+
+const OVERLOADED = "The site hit its hosting limit partway through, so that didn't finish. Wait a minute and try again.";
+
+/** Cloudflare answers with its own page, not JSON, when it stops the site for using too much CPU. */
+async function answer<T>(res: Response): Promise<T & { error?: string }> {
+  const text = await res.text();
+  try {
+    return JSON.parse(text) as T & { error?: string };
+  } catch {
+    throw new Error(res.ok ? "The connection dropped before it finished. Try again in 5 minutes." : OVERLOADED);
+  }
+}
 
 /** Makes, plays and saves a night's edit. All the video work happens in this browser. */
 export function EditMaker({
@@ -20,6 +33,7 @@ export function EditMaker({
   max,
   dropped,
   hasSaved,
+  inPost,
 }: {
   nightId: string;
   uploads: EditUpload[];
@@ -28,6 +42,7 @@ export function EditMaker({
   max: number;
   dropped: boolean;
   hasSaved: boolean;
+  inPost: boolean;
 }) {
   const router = useRouter();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -88,7 +103,7 @@ export function EditMaker({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ files: scan.files, sheets: scan.sheets, request }),
       });
-      const out = (await res.json().catch(() => ({}))) as { plan?: EditPlan; error?: string };
+      const out = await answer<{ plan?: EditPlan }>(res);
       if (!res.ok || !out.plan) throw new Error(out.error ?? "Couldn't cut the edit. Try again.");
       setStills(null);
       setVideo(null);
@@ -114,22 +129,38 @@ export function EditMaker({
       }
     });
 
-  const save = () =>
+  const post = async (on: boolean) => {
+    setBusy(on ? "Putting it in the post…" : "Taking it out of the post…");
+    const res = await putEditInPost(nightId, on).catch(() => ({ error: OVERLOADED }));
+    if (res && "error" in res) throw new Error(res.error);
+    router.refresh();
+  };
+  const okToPost = () =>
+    confirm(dropped ? "Put it in the post now? Anyone who can open the post can watch it. Only do this if everyone shown said yes." : "Put it in the post when this night drops? Only do this if everyone shown said yes.");
+
+  const save = (toPost: boolean) =>
     attempt(async () => {
-      if (!video || !plan) return;
+      if (!video || !plan || (toPost && !okToPost())) return;
       setBusy("Saving to the album…");
       const url = `/api/nights/${nightId}/edit/video`;
-      const post = async (method: string, body: unknown) => {
-        const res = await fetch(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-        const out = (await res.json().catch(() => ({}))) as { key: string; uploadUrl: string; headers: Record<string, string>; error?: string };
+      const call = async (method: string, body: unknown) => {
+        const send = () => fetch(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+        let res = await send();
+        // Both steps are safe to repeat, so ride out a moment when the site is over its limit.
+        for (let i = 1; i <= 3 && res.status === 503 && !res.headers.get("content-type")?.includes("json"); i++) {
+          await new Promise((r) => setTimeout(r, i * 2000));
+          res = await send();
+        }
+        const out = await answer<{ key: string; uploadUrl: string; headers: Record<string, string> }>(res);
         if (!res.ok) throw new Error(out.error ?? "Couldn't save the video. Try again.");
         return out;
       };
-      const signed = await post("POST", { contentType: video.blob.type, size: video.blob.size, title: plan.title });
+      const signed = await call("POST", { contentType: video.blob.type, size: video.blob.size, title: plan.title });
       await putWithProgress(signed.uploadUrl, video.blob, signed.headers, (p) => setBusy(`Saving to the album: ${Math.round(p * 100)}%`));
-      await post("PUT", { key: signed.key });
+      await call("PUT", { key: signed.key });
       setInAlbum(true);
-      router.refresh();
+      if (toPost) await post(true);
+      else router.refresh();
     });
 
   const running = mode !== "idle";
@@ -140,7 +171,7 @@ export function EditMaker({
   return (
     <>
       <p className="text-dim">
-        Turns everything people uploaded into one funny vertical video, with captions, beats and sound effects. Tossed files stay out. Only hosts see it until you put it in the album.
+        Turns everything people uploaded into one funny vertical video, with captions, beats and sound effects. Tossed files stay out. Only hosts see it until you save it to the album or the post.
       </p>
       {uploads.length === 0 ? (
         <p className="mt-3 text-dim">It needs at least one photo or video to work from.</p>
@@ -166,6 +197,17 @@ export function EditMaker({
       {busy && <p role="status" className="mt-3 text-maize">{busy}</p>}
       {error && <p role="alert" className="mt-3 rounded-md border border-pink/60 bg-pink/10 p-3 text-sm">{error}</p>}
       {notice && <p className="mt-3 text-sm text-dim">{notice}</p>}
+
+      {hasSaved && (
+        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-md border border-line p-4">
+          <p className="min-w-0 flex-1 basis-56">
+            {inPost ? (dropped ? "The saved edit is in the post." : "The saved edit goes in the post when this night drops.") : "The saved edit is only in the album."}
+          </p>
+          <button type="button" disabled={locked} onClick={() => attempt(async () => { if (inPost || okToPost()) await post(!inPost); })} className={inPost ? btnGhost : btnMaize}>
+            {inPost ? "Take it out of the post" : "Put it in the post"}
+          </button>
+        </div>
+      )}
 
       {plan && stills && segs.length === 0 && <p className="mt-4 text-dim">None of the files in this edit are around anymore. Make a new one.</p>}
       {plan && stills && segs.length > 0 && (
@@ -197,16 +239,19 @@ export function EditMaker({
                 <p className="font-bold">The video&apos;s ready ({(video.blob.size / 1048576).toFixed(1)} MB).</p>
                 <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap sm:gap-3">
                   <a href={video.url} download={`the-edit.${ext}`} className={btnGhost}>Download</a>
-                  <button type="button" disabled={locked || inAlbum} onClick={save} className={btnMaize}>
-                    {inAlbum ? "In the album" : hasSaved ? "Replace the one in the album" : "Put it in the album"}
+                  <button type="button" disabled={locked || inAlbum} onClick={() => save(false)} className={btnMaizeOutline}>
+                    {inAlbum ? "In the album" : inPost ? "Replace the saved one" : hasSaved ? "Replace the one in the album" : "Just the album"}
                   </button>
+                  {!inPost && !inAlbum && (
+                    <button type="button" disabled={locked} onClick={() => save(true)} className={btnMaize}>Put it in the post</button>
+                  )}
                 </div>
                 <p className="mt-3 text-sm text-dim">
-                  {inAlbum
+                  {inPost && !inAlbum
                     ? dropped
-                      ? "Everyone with the link can see it if the album is shared. This night already dropped, so it won't be in the post."
-                      : "Everyone with the link can see it if the album is shared. To put it in the post, mark it Keep under Photos and videos."
-                    : "In the album, everyone with this night's link can watch and download it."}
+                      ? "Saving swaps it into the post too."
+                      : "Saving swaps it for the one that goes in the post."
+                    : "Saved videos go in the album, where everyone with this night's link can watch them if the album is shared."}
                 </p>
               </div>
             )}

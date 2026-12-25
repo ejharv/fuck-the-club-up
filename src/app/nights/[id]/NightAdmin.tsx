@@ -46,7 +46,7 @@ import {
   type AdminResult,
 } from "../actions";
 
-type Upload = { r2_key: string; kind: string; nickname: string | null; decision: string; caption: string | null; is_cover: number; is_edit: number; size: number; src: string };
+type Upload = { r2_key: string; kind: string; nickname: string | null; decision: string; caption: string | null; is_cover: number; is_edit: number; size: number; in_post: number; src: string };
 
 const timeFmt = (iso: string) =>
   new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Detroit" });
@@ -916,6 +916,8 @@ export function NightAdmin(props: {
   );
   const savedEdit = props.uploads.some((u) => u.is_edit);
   const dropped = night.status === "dropped" || (night.status === "dropping" && night.hasPost);
+  // After the drop: really in the post. Before: marked Keep, so the drop puts it there.
+  const editInPost = props.uploads.some((u) => u.is_edit && (dropped ? u.in_post : u.decision === "keep"));
   const stuck = night.status === "dropping" && !night.hasPost;
   const { pending, run } = useRun();
 
@@ -977,8 +979,8 @@ export function NightAdmin(props: {
       {!dropped && <GuestsPanel nightId={night.id} rsvps={props.rsvps} limits={props.guestLimits} />}
       <AccountsPanel nightId={night.id} accounts={props.accounts} rsvps={props.rsvps} />
       <UploadsPanel nightId={night.id} uploads={props.uploads} dropped={dropped} />
-      <Panel id="edit" step={5} title="The edit" meta={savedEdit ? "In the album" : props.edit.plan ? "Made, not in the album yet" : "Not made yet"}>
-        <EditMaker nightId={night.id} uploads={footage} savedPlan={props.edit.plan} used={props.edit.used} max={props.edit.max} dropped={dropped} hasSaved={savedEdit} />
+      <Panel id="edit" step={5} title="The edit" meta={editInPost ? (dropped ? "In the post" : "Goes in the post") : savedEdit ? "In the album" : props.edit.plan ? "Made, not in the album yet" : "Not made yet"}>
+        <EditMaker nightId={night.id} uploads={footage} savedPlan={props.edit.plan} used={props.edit.used} max={props.edit.max} dropped={dropped} hasSaved={savedEdit} inPost={editInPost} />
       </Panel>
       {!dropped && props.guestPlaces.length > 0 && <GuestPlacesPanel nightId={night.id} places={props.guestPlaces} />}
       {!dropped && <VenuesPanel nightId={night.id} venues={props.venues} />}

@@ -53,10 +53,10 @@ export default async function NightAdminPage({
 
   const [uploads, accounts, rsvps, draft, post, hosts] = await Promise.all([
     DB.prepare(
-      "SELECT r2_key, kind, nickname, decision, caption, is_cover, is_edit, size FROM night_uploads WHERE night_id = ? AND uploaded = 1 ORDER BY created_at",
+      "SELECT r2_key, kind, nickname, decision, caption, is_cover, is_edit, size, EXISTS (SELECT 1 FROM media m WHERE m.r2_key = night_uploads.copied_key) AS in_post FROM night_uploads WHERE night_id = ? AND uploaded = 1 ORDER BY created_at",
     )
       .bind(id)
-      .all<{ r2_key: string; kind: string; nickname: string | null; decision: string; caption: string | null; is_cover: number; is_edit: number; size: number }>(),
+      .all<{ r2_key: string; kind: string; nickname: string | null; decision: string; caption: string | null; is_cover: number; is_edit: number; size: number; in_post: number }>(),
     DB.prepare("SELECT device_id, nickname, body, updated_at FROM night_accounts WHERE night_id = ? ORDER BY updated_at")
       .bind(id)
       .all<{ device_id: string; nickname: string; body: string; updated_at: string }>(),
