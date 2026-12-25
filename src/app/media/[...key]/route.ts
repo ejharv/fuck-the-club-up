@@ -1,8 +1,8 @@
 import { cf } from "@/lib/env";
 
 /**
- * Fallback media server, used when MEDIA_PUBLIC_URL isn't set (local dev).
- * Production serves media from the R2 custom domain instead. Only keys under
+ * Media server, used when MEDIA_PUBLIC_URL isn't set, and always for saving a file (?dl=1): the
+ * save button has to fetch from this site's own origin. Only keys under
  * media/ are readable and responses are locked down so nothing can execute.
  */
 export async function GET(req: Request, { params }: { params: Promise<{ key: string[] }> }) {
@@ -21,6 +21,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ key: str
   headers.set("cache-control", "public, max-age=31536000, immutable");
   headers.set("x-content-type-options", "nosniff");
   headers.set("content-security-policy", "default-src 'none'; sandbox");
+
+  if (new URL(req.url).searchParams.get("dl") === "1") {
+    headers.set("content-disposition", `attachment; filename="ftcu-${(key.split("/").pop() ?? "file").replace(/[^\w.-]/g, "_")}"`);
+  }
 
   if (range && obj.range && "offset" in obj.range) {
     const offset = obj.range.offset ?? 0;

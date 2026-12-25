@@ -86,6 +86,7 @@ function MediaBlock({ item, base, canEdit, wide }: { item: MediaRow; base: strin
     return (
       <figure className="col-span-2">
         <video src={src} controls playsInline preload="metadata" className="w-full rounded-md bg-black" />
+        <SaveToPhotos src={mediaUrl(item.r2_key, undefined)} kind="video" label={`Save video${item.caption ? `: ${item.caption}` : ""}`} />
         {caption}
       </figure>
     );
@@ -141,7 +142,7 @@ export default async function PostPage({ params, searchParams }: Props) {
   const inline = Object.fromEntries(
     media
       .filter((m) => placed.has(m.id) && m.r2_key && (m.kind === "photo" || m.kind === "video"))
-      .map((m) => [m.id, { src: mediaUrl(m.r2_key!, env.MEDIA_PUBLIC_URL), kind: m.kind, caption: m.caption }]),
+      .map((m) => [m.id, { src: mediaUrl(m.r2_key!, env.MEDIA_PUBLIC_URL), kind: m.kind, caption: m.caption, saveSrc: mediaUrl(m.r2_key!, undefined) }]),
   );
   const gallery = media.filter((m) => !inline[m.id]);
   const photos = gallery.filter((m) => m.kind === "photo" && m.r2_key);

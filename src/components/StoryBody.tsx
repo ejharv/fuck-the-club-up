@@ -1,7 +1,8 @@
 import { Markdown } from "./Markdown";
+import { SaveToPhotos } from "./SaveToPhotos";
 import { splitOnMarkers } from "@/lib/inline-media";
 
-export type InlineItem = { src: string; kind: string; caption: string | null; credit?: string | null };
+export type InlineItem = { src: string; kind: string; caption: string | null; credit?: string | null; /** Same-origin address to save the video from. */ saveSrc?: string };
 
 /**
  * A story with photos placed between paragraphs. `re` picks the marker kind
@@ -26,6 +27,7 @@ export function StoryBody({ body, re, items }: { body: string; re: RegExp; items
                 <img src={m.src} alt={m.caption ?? "Photo from the night"} loading="lazy" className="max-h-[80vh] w-full object-contain" />
               </a>
             )}
+            {m.kind === "video" && m.saveSrc && <SaveToPhotos src={m.saveSrc} kind="video" label={`Save video${m.caption ? `: ${m.caption}` : ""}`} />}
             {(m.caption || m.credit) && (
               <figcaption className="mt-1.5 text-sm leading-snug text-dim">
                 {m.caption}
