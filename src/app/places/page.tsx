@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { HostCallout } from "@/components/HostCallout";
 import Link from "next/link";
 import { listPlaces, type PlaceSummary } from "@/lib/collections";
 import { formatDate, formatDay } from "@/lib/format";
@@ -66,6 +67,7 @@ export default async function Places() {
           )}
         </section>
       ))}
+      <HostCallout className="mt-16 sm:mt-20" />
     </section>
   );
 }

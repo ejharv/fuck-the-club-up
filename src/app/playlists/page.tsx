@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { HostCallout } from "@/components/HostCallout";
 import Link from "next/link";
 import { listPlaylists } from "@/lib/collections";
 import { formatDate, formatDay } from "@/lib/format";
@@ -58,6 +59,7 @@ export default async function Playlists() {
       ) : (
         <p className="mt-10 text-dim">No songs yet. They show up here when a night report drops with music in it.</p>
       )}
+      <HostCallout className="mt-16 sm:mt-20" />
     </section>
   );
 }

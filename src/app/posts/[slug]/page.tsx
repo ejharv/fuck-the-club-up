@@ -21,6 +21,7 @@ import { canOpenWithShareKey, postShareKey } from "@/lib/post-share";
 import { requestOrigin } from "@/lib/origin";
 import { ShareButton } from "@/components/ShareButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { HostCallout } from "@/components/HostCallout";
 import { SaveToPhotos } from "@/components/SaveToPhotos";
 import { albumForPost, isPostAttendee } from "@/lib/post-album";
 
@@ -281,6 +282,8 @@ export default async function PostPage({ params, searchParams }: Props) {
           </ul>
         </section>
       )}
+
+      <HostCallout className="mt-14 max-w-4xl sm:mt-16" />
 
       <p className="mt-12 border-t border-line pt-4 text-sm text-dim sm:mt-16 sm:pt-6">
         In something you want gone?{" "}

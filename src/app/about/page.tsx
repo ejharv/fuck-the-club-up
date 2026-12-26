@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { HostCallout } from "@/components/HostCallout";
 import { Markdown } from "@/components/Markdown";
 import { getSiteContent } from "@/lib/site-content";
 
@@ -40,6 +41,7 @@ export default async function About() {
           )}
         </div>
       )}
+      <HostCallout className="mt-16 sm:mt-20" />
     </section>
   );
 }

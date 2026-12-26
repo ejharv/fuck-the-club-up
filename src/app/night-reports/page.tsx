@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { HostCallout } from "@/components/HostCallout";
 import { PostGrid } from "@/components/PostCard";
 import { listPosts } from "@/lib/db";
 import { deviceId } from "@/lib/nights";
@@ -27,6 +28,7 @@ export default async function NightReports() {
       <div className="mt-10 sm:mt-12">
         {posts.length ? <PostGrid posts={posts} mediaBase={env.MEDIA_PUBLIC_URL} /> : <p className="text-dim">Nothing here yet. Doors open soon.</p>}
       </div>
+      <HostCallout className="mt-16 sm:mt-20" />
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { HostCallout } from "@/components/HostCallout";
 import Link from "next/link";
 import { PostGrid } from "@/components/PostCard";
 import { listNewThisWeek, listPosts } from "@/lib/db";
@@ -36,18 +37,9 @@ export default async function Home() {
         {content.homeLede && <p className="mt-6 max-w-xl text-lg leading-snug sm:mt-8 sm:text-xl">{content.homeLede}</p>}
       </section>
 
-      <section aria-labelledby="host-h" className="mx-auto mb-14 max-w-6xl px-4 sm:mb-16 sm:px-6">
-        <div className="flex flex-col gap-5 rounded-md border-2 border-maize bg-night-2 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:p-6">
-          <div className="min-w-0">
-            <p className="mono text-pink">Coming soon</p>
-            <h2 id="host-h" className="display mt-1 text-3xl">Host your own nights</h2>
-            <p className="mt-2 max-w-xl leading-snug">One link for the RSVPs, the photos and everyone&apos;s side of the story. Get on the waitlist and you&apos;ll be first in.</p>
-          </div>
-          <Link href="/host" className="inline-flex min-h-14 shrink-0 items-center justify-center rounded-full bg-maize px-8 text-lg font-bold text-night hover:bg-ink">
-            Join the waitlist
-          </Link>
-        </div>
-      </section>
+      <div className="mx-auto mb-14 max-w-6xl px-4 sm:mb-16 sm:px-6">
+        <HostCallout />
+      </div>
 
       {fresh.length > 0 && (
         <section aria-labelledby="fresh" className="mx-auto mb-14 max-w-6xl px-4 sm:mb-16 sm:px-6">

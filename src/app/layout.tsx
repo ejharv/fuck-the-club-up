@@ -4,11 +4,12 @@ import Link from "next/link";
 import { signOutAction } from "./actions";
 import { SITE_URL } from "@/lib/sections";
 
-const TABS = [
+const TABS: Array<{ href: string; label: string; hot?: boolean }> = [
   { href: "/night-reports", label: "Night Reports" },
   { href: "/playlists", label: "Playlists" },
   { href: "/places", label: "Places" },
   { href: "/about", label: "About" },
+  { href: "/host", label: "Waitlist", hot: true },
 ];
 import { cf } from "@/lib/env";
 import { isAnyHost } from "@/lib/hosting";
@@ -95,7 +96,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <ul className="-mx-2 flex flex-wrap text-dim">
               {TABS.map((t) => (
                 <li key={t.href}>
-                  <Link href={t.href} className="tap whitespace-nowrap hover:text-maize">
+                  <Link href={t.href} className={`tap whitespace-nowrap ${t.hot ? "font-bold text-maize hover:text-ink" : "hover:text-maize"}`}>
                     {t.label}
                   </Link>
                 </li>
@@ -109,7 +110,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           {content.footerLine && <p className="max-w-[60ch] text-dim">{content.footerLine}</p>}
           {content.footerRules && <p className="mono mt-3 text-maize">{content.footerRules}</p>}
           <p className="mono -mx-2 mt-3 flex text-dim">
-            <Link href="/host" className="tap text-maize hover:text-ink">Host your own nights</Link>
+            <Link href="/host" className="tap text-maize hover:text-ink">Join the waitlist</Link>
             <Link href="/privacy" className="tap hover:text-ink">Privacy</Link>
             <Link href="/terms" className="tap hover:text-ink">Terms</Link>
           </p>

@@ -86,11 +86,15 @@ html {
   .hdr-actions .tap { padding-inline: 0.4rem; }
 }
 
-/* Site nav: keep the four tabs on one row on small phones (360px) instead of
-   orphaning "About" on a second 44px row. Still wraps on anything narrower. */
-@media (max-width: 419px) {
+/* Site nav: keep the five tabs on one row on small phones (360px) instead of
+   orphaning the last one on a second 44px row. Still wraps on anything narrower. */
+@media (max-width: 519px) {
   .site-nav { letter-spacing: 0.07em; }
   .site-nav .tap { padding-inline: 0.4rem; }
+}
+@media (max-width: 409px) {
+  .site-nav { letter-spacing: 0; }
+  .site-nav .tap { padding-inline: 0.28rem; }
 }
 
 .outlined {
