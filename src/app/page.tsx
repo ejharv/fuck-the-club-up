@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PostGrid } from "@/components/PostCard";
 import { listNewThisWeek, listPosts } from "@/lib/db";
 import { cf } from "@/lib/env";
+import { GAMES } from "@/lib/games";
 import { currentMember } from "@/lib/session";
 import { listPlaces, listPlaylists } from "@/lib/collections";
 import { getSiteContent } from "@/lib/site-content";
@@ -67,6 +68,22 @@ export default async function Home() {
             </p>
           )}
         </div>
+      </section>
+
+      <section aria-labelledby="games" className="mx-auto mt-16 max-w-6xl px-4 sm:mt-20 sm:px-6">
+        <h2 id="games" className="display text-4xl">Games</h2>
+        <p className="mt-2 text-dim">Everyone plays on their own phone. No app, no account.</p>
+        <ul className="mt-5 grid gap-4 sm:mt-6 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+          {GAMES.map((g) => (
+            <li key={g.href} className="flyer relative flex flex-col gap-2.5 rounded-md p-4 sm:gap-3 sm:p-5">
+              <p className="mono text-maize">{g.tag}</p>
+              <h3 className="display text-[1.6rem] sm:text-[1.7rem]">
+                <a href={g.href} className="after:absolute after:inset-0">{g.name}</a>
+              </h3>
+              <p className="leading-snug text-dim">{g.blurb}</p>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <div className="mx-auto mt-16 max-w-6xl px-4 sm:mt-20 sm:px-6">
